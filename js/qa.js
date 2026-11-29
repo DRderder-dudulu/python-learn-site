@@ -1,6 +1,6 @@
 /* ===== 问答引擎：以站内知识库（速查专题 + 课程小节，源自《Python 语法完全指南》）作答 =====
  * 两条路线：
- * 1) 本地检索问答（默认，离线可用）：CJK 二元组 + 英文标识符 + 口语别名表 打分，
+ * 1) 本地检索问答（默认，页面加载后无需外部接口）：CJK 二元组 + 英文标识符 + 口语别名表 打分，
  *    命中后直接展示站内权威解答与可运行示例；
  * 2) 可选大模型增强：用户自填 OpenAI 兼容接口（BYOK，密钥只存本机 localStorage），
  *    检索结果作为上下文（RAG）直发服务商，本站无任何服务器中转。
@@ -160,7 +160,7 @@ const QA = (() => {
           kind: "course",
           id: l.id + "-" + sec.id,
           title: "§" + sec.id + " " + sec.title,
-          url: "#/course/" + l.id,
+          url: "#/course/" + l.id + "/" + sec.id,
           desc: "课程 · " + l.title,
           body: (sec.what || "") + " " + (sec.use || "") + " " + pts + " " + (sec.note || ""),
           code: sec.code || "",
@@ -221,7 +221,7 @@ const QA = (() => {
     return { enabled: false, base: "https://api.openai.com/v1", model: "gpt-4o-mini", key: "" };
   }
   function saveLlm(s) {
-    try { localStorage.setItem(LLM_KEY, JSON.stringify(s)); } catch { /* 静默降级 */ }
+    try { localStorage.setItem(LLM_KEY, JSON.stringify(s)); return true; } catch { return false; }
   }
 
   async function askLLM(question, hits) {
@@ -236,6 +236,7 @@ const QA = (() => {
     const res = await fetch(s.base.replace(/\/+$/, "") + "/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.key },
+      signal: AbortSignal.timeout(30000),
       body: JSON.stringify({
         model: s.model,
         temperature: 0.3,
@@ -264,5 +265,15 @@ const QA = (() => {
     }).join("");
   }
 
-  return { retrieve, tokenize, CONFIDENT, MAYBE, llmSettings, saveLlm, askLLM, renderMd };
+  function directAnswer(question) {
+    const q = norm(question);
+    if (q.includes("列表") && q.includes("元组") && /(区别|不同|比较|对比)/.test(q)) {
+      return '<h3>列表与元组的区别</h3><p>列表 list 可增删改，适合会变化的数据；元组 tuple 的元素引用不能替换，适合固定结构。元组中若有列表，该列表本身仍可修改。两者都支持索引、切片和遍历。</p><pre>items = [1, 2]\nitems.append(3)\npair = (1, 2)\n# pair[0] = 3  会报 TypeError</pre><p><a href="#/course/3/3.1">列表课程</a> ｜ <a href="#/course/3/3.2">元组课程</a></p>';
+    }
+    if (/(\bis\b)/.test(q) && q.includes("==")) {
+      return '<h3>is 与 == 的区别</h3><p>== 比较值是否相等；is 比较是否为同一个对象。判断 None 用 is None；字符串、数字的值比较通常用 ==。</p><pre>a = [1]\nb = [1]\nprint(a == b)  # True\nprint(a is b)  # False</pre><a href="#/course/1/1.9">查看运算符课程</a>';
+    }
+    return "";
+  }
+  return { directAnswer, retrieve, tokenize, CONFIDENT, MAYBE, llmSettings, saveLlm, askLLM, renderMd };
 })();

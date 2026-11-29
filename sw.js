@@ -1,7 +1,7 @@
 /* ===== Service Worker：Pyodide 运行时持久缓存（在线版加速） =====
  * 只缓存 libs/pyodide/ 下的运行时大文件（约 13MB），其余请求一律直通网络。
  * 首次「运行」后运行时进入 Cache Storage，之后访问在线版秒加载；
- * file:// 本地打开时不会注册（见 app.js 的协议判断），不影响离线包。
+ * 本地预览请通过 HTTP 服务打开；此缓存仅覆盖运行环境，不保证整站离线访问。
  * 升级 Pyodide 版本时把 CACHE 名一并改掉，让用户端重新缓存。
  */
 const CACHE = "pyodide-rt-0.26.4";

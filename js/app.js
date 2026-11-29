@@ -1,10 +1,36 @@
 /* ===== 极简骨架：hash 路由 + 双模式（学习版 / 速查版） ===== */
 const $app = document.getElementById("app");
 
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function viewMissing() { $app.innerHTML = '<h1>找不到这个页面</h1><p>内容不存在或链接已失效。</p><a href="#/">返回首页</a> ｜ <a href="#/cheatsheet">查找知识点</a>'; }
+function storageNotice() {
+  const notice = document.getElementById("storage-notice");
+  if (notice) { notice.textContent = Progress.storageStatus(); notice.hidden = !notice.textContent; }
+}
+window.addEventListener("progress-storage", storageNotice);
+function draftEditor(ta, key, initial, extraKeys) {
+  ta.value = Progress.getDraft(key) ?? initial;
+  const cm = makeEditor(ta, extraKeys);
+  const save = () => Progress.saveDraft(key, cm ? cm.getValue() : ta.value);
+  if (cm) cm.on("change", save); else ta.addEventListener("input", save);
+  return { cm, get: () => cm ? cm.getValue() : ta.value,
+    set: value => { if (cm) cm.setValue(value); else ta.value = value; save(); } };
+}
+function sendToPlayground(code) {
+  Progress.saveDraft("playground", code);
+  location.hash = "#/playground";
+}
+function downloadBackup() {
+  const blob = new Blob([Progress.exportData()], {type:"application/json"});
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = "python-learning-backup.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /* ---------- 模式切换（记忆在 localStorage） ---------- */
 const Mode = {
-  get: () => localStorage.getItem("pyxst.mode") || "learn",
-  set(m) { localStorage.setItem("pyxst.mode", m); },
+  get: () => Progress.getPreference("pyxst.mode", "learn"),
+  set(m) { Progress.setPreference("pyxst.mode", m); },
 };
 
 function renderModeSwitch() {
@@ -12,8 +38,8 @@ function renderModeSwitch() {
   if (!box) return;
   const m = Mode.get();
   box.innerHTML =
-    `<button class="mode-btn ${m === "learn" ? "on" : ""}" data-m="learn">学习版</button>` +
-    `<button class="mode-btn ${m === "cheat" ? "on" : ""}" data-m="cheat">速查版</button>`;
+    `<button class="mode-btn ${m === "learn" ? "on" : ""}" aria-pressed="${m === "learn"}" data-m="learn">学习版</button>` +
+    `<button class="mode-btn ${m === "cheat" ? "on" : ""}" aria-pressed="${m === "cheat"}" data-m="cheat">速查版</button>`;
   box.querySelectorAll(".mode-btn").forEach((b) =>
     b.addEventListener("click", () => {
       Mode.set(b.dataset.m);
@@ -25,9 +51,9 @@ function renderModeSwitch() {
 
 /* ---------- 站点统一元信息：每页页脚自动展示 ---------- */
 const SITE_META = {
-  release: "v2.3",
+  release: "v2.4",
   versions: "Python 3.8—3.14",
-  checked: "2026-10",
+  checked: "2026-11",
   doc: "https://docs.python.org/zh-cn/3/",
 };
 function metaFooterHTML() {
@@ -45,24 +71,38 @@ function highlightInto(pre) {
 }
 /* 无 CodeMirror 时的回退：Tab 键输入 4 空格 */
 function tabAsSpaces(ta) {
-  ta.addEventListener("keydown", (e) => {
+  let leave = false;
+  ta.addEventListener("keydown", e => {
+    if (e.key === "Escape") { leave = true; return; }
+    if (e.key === "Tab" && (leave || e.shiftKey)) { leave = false; return; }
+    leave = false;
     if (e.key === "Tab") {
-      e.preventDefault();
-      const s = ta.selectionStart;
-      ta.value = ta.value.slice(0, s) + "    " + ta.value.slice(ta.selectionEnd);
-      ta.selectionStart = ta.selectionEnd = s + 4;
+      e.preventDefault(); const start = ta.selectionStart;
+      ta.value = ta.value.slice(0, start) + "    " + ta.value.slice(ta.selectionEnd);
+      ta.selectionStart = ta.selectionEnd = start + 4;
+      ta.dispatchEvent(new Event("input", {bubbles:true}));
     }
   });
 }
 /* 把 textarea 升级为高亮编辑器；返回 CodeMirror 实例，失败时返回 null（退回纯文本框） */
 function makeEditor(ta, extraKeys) {
   if (!window.CodeMirror) { tabAsSpaces(ta); return null; }
+  let leave = false;
   const keys = {
-    Tab: (cm) => { if (cm.somethingSelected()) cm.indentSelection("add"); else cm.replaceSelection("    ", "end"); },
+    Esc: () => { leave = true; },
+    Tab: (cm) => { if (leave) {
+      leave = false;
+      const wrapper = cm.getWrapperElement();
+      const controls = Array.from(document.querySelectorAll('a[href],button,input,textarea,select,[tabindex="0"]')).filter(el => !el.disabled && !el.hidden && el.getClientRects().length);
+      const next = controls.find(el => !wrapper.contains(el) && (wrapper.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+      if (next) next.focus();
+      return;
+    } if (cm.somethingSelected()) cm.indentSelection("add"); else cm.replaceSelection("    ", "end"); },
     "Shift-Tab": (cm) => cm.indentSelection("subtract"),
   };
   Object.assign(keys, extraKeys || {});
   return CodeMirror.fromTextArea(ta, {
+    screenReaderLabel: ta.getAttribute("aria-label") || "Python 代码编辑器；按 Escape 后按 Tab 离开",
     mode: "python",
     theme: "material-darker",
     lineNumbers: true,
@@ -79,59 +119,32 @@ function codeBlockHTML(code) {
     <pre></pre>
     <button class="run-btn">▶ 运行</button>
     <button class="step-btn">逐条运行</button>
-    <div class="output"></div>
+    <button class="edit-btn">编辑后运行</button>
+    <button class="stop-btn" hidden>停止运行</button>
+    <div class="output" role="status" aria-live="polite" aria-atomic="true"></div>
   </div>`;
 }
 
 function bindRunners(root) {
-  root.querySelectorAll(".runcode").forEach((box) => {
-    const code = decodeURIComponent(box.dataset.code);
-    const pre = box.querySelector("pre");
-    pre.textContent = code;
-    highlightInto(pre);
-    const btn = box.querySelector(".run-btn");
-    const stepBtn = box.querySelector(".step-btn");
-    const out = box.querySelector(".output");
-
-    btn.addEventListener("click", async () => {
-      btn.disabled = true;
-      btn.textContent = "运行中…";
-      out.className = "output show";
-      out.textContent = "准备中…";
-      const r = await PyRunner.run(code, (s) => { out.textContent = s; });
-      out.textContent = (r.output ? r.output + "\n" : "") + (r.ok ? "" : r.error || "");
-      out.classList.toggle("err", !r.ok);
-      btn.disabled = false;
-      btn.textContent = "▶ 运行";
-    });
-
-    /* 逐条运行：先清空会话，再按语句块逐条执行并显示 >>> 与输出，
-     * 每条间隔 250ms 形成"单步"节奏；出错即停。 */
-    stepBtn.addEventListener("click", async () => {
-      btn.disabled = true;
-      stepBtn.disabled = true;
-      out.className = "output show";
-      out.textContent = "准备中…";
-      await PyRunner.ensure((s) => { out.textContent = s; });
-      await PyRunner.clearSession();
-      const stmts = PyRunner.splitStatements(code);
-      out.textContent = "";
-      for (const stmt of stmts) {
-        out.textContent += ">>> " + stmt + "\n";
-        const r = await PyRunner.runStmt(stmt);
-        if (r.output) out.textContent += r.output + "\n";
-        if (!r.ok) {
-          out.textContent += r.error + "\n";
-          out.classList.add("err");
-          break;
-        }
-        if (r.result) out.textContent += r.result + "\n";
-        out.textContent += "\n";
-        await new Promise((res) => setTimeout(res, 250));
-      }
-      btn.disabled = false;
-      stepBtn.disabled = false;
-    });
+  root.querySelectorAll(".runcode").forEach(box => {
+    const code = decodeURIComponent(box.dataset.code), pre = box.querySelector("pre");
+    pre.textContent = code; highlightInto(pre);
+    const run = box.querySelector(".run-btn"), step = box.querySelector(".step-btn"),
+      stop = box.querySelector(".stop-btn"), out = box.querySelector(".output");
+    box.querySelector(".edit-btn").addEventListener("click", () => sendToPlayground(code));
+    stop.addEventListener("click", () => PyRunner.stop());
+    async function execute(steps) {
+      run.disabled = step.disabled = true; stop.hidden = false;
+      out.className = "output show"; out.textContent = "准备中…";
+      try {
+        const r = await PyRunner[steps ? "runSteps" : "run"](code, text => { out.textContent = text; });
+        out.textContent = [r.output, r.ok ? "" : r.error].filter(Boolean).join("\n") || "运行完成（没有输出）";
+        out.classList.toggle("err", !r.ok);
+      } catch (error) { out.textContent = error.message; out.classList.add("err"); }
+      finally { run.disabled = step.disabled = false; stop.hidden = true; }
+    }
+    run.addEventListener("click", () => execute(false));
+    step.addEventListener("click", () => execute(true));
   });
 }
 
@@ -150,29 +163,33 @@ function viewHome() {
       <p class="muted">${l.goal}</p>
       <div class="progress"><i style="width:${pct}%"></i></div>
       <div class="progress-meta"><span>${doneSecs} / ${total} 节</span><span>自测最好成绩 ${Progress.getQuizScore(l.id)}/${l.quiz.length}</span></div>
-      <p><a class="go-btn" href="#/course/${l.id}">${doneSecs === 0 ? "开始学习 →" : doneSecs === total ? "复习一遍 →" : "继续学习 →"}</a></p>
+      <p><a class="go-btn" href="#/course/${l.id}/${(l.sections.find(sec => !Progress.isSectionDone(l.id + "-" + sec.id)) || l.sections[0]).id}">${doneSecs === 0 ? "开始学习 →" : doneSecs === total ? "复习一遍 →" : "继续学习 →"}</a></p>
     </div>`;
   }).join("");
   $app.innerHTML = `
     <div class="card hero">
       <h2>Python 新手学堂</h2>
       <p><b>面向中文初学者的 Python 3.8—3.14 学习与速查网站。</b>示例代码均经本地 Python 实际运行验证。</p>
-      <p class="muted">课程严格对齐《Python 3 语法完全指南》第一遍路线（第 1—6、8 层），每个语法点分条讲解并附官方文档链接；代码在浏览器内真实运行（本地 Pyodide，支持逐条运行）。进度存本机浏览器，无需账号。</p>
+      <p class="muted">课程含 ${COURSE.length} 章、${COURSE.reduce((n,l)=>n+l.sections.length,0)} 小节，覆盖入门、面向对象、装饰器、异步与工程基础。示例在浏览器独立环境中运行，可停止；进度与草稿保存在本机浏览器，可在「我的进度」导出备份。</p>
     </div>
-    <h2>学习路线（第一遍）</h2>
+    <h2>学习路线</h2><p class="muted">零基础先学第 1—6、8 层；再学习面向对象与进阶课程。编号沿用指南，第 10、15—17 层目前仅提供速查专题。</p>
     ${cards}
-    <div class="card muted">第二阶段（面向对象、推导式、装饰器等）：规划中，将在后续版本加入</div>
+    <div class="card"><a href="#/cheatsheet">查看完整知识速查 →</a><p class="muted">课程与速查各有侧重；每章入口列出前置知识。</p></div>
     ${projectsHTML()}`;
 }
 
 /* ---------- 视图 2：课程页 ---------- */
-function viewCourse(id) {
-  const layer = COURSE.find((l) => l.id === id) || COURSE[0];
+function viewCourse(id, sectionId) {
+  const layer = COURSE.find((l) => l.id === id);
+  if (!layer || (sectionId && !layer.sections.some(sec => sec.id === sectionId))) return viewMissing();
+  const index = COURSE.indexOf(layer);
+  const nav = `<div class="chapter-nav">${index > 0 ? `<a href="#/course/${COURSE[index-1].id}">← 上一章</a>` : ""}<a href="#/">学习路线</a>${index < COURSE.length-1 ? `<a href="#/course/${COURSE[index+1].id}">下一章 →</a>` : ""}</div>`;
   let html = `<h1>${layer.title}</h1>
     <p class="muted">目标：${layer.goal} ｜ 前置：${layer.prereq} ｜ 约 ${layer.minutes} 分钟</p>`;
+  html += nav + `<details class="card course-toc" open><summary>本章目录</summary><ol>${layer.sections.map(sec => `<li><a href="#/course/${layer.id}/${sec.id}">§${sec.id} ${sec.title}</a></li>`).join("")}</ol></details><p class="muted">浏览器内运行 Python 3.12；文件保存在临时虚拟文件系统。顶层 asyncio.run 入口自动适配已有事件循环；input() 和本机文件请在本地环境使用。</p>`;
   layer.sections.forEach((sec) => {
     const done = Progress.isSectionDone(layer.id + "-" + sec.id);
-    html += `<div class="card">
+    html += `<div class="card course-section" id="section-${sec.id}" tabindex="-1">
       <h3>§${sec.id} ${sec.title} ${done ? '<span class="sec-check">✅</span>' : ""}</h3>
       <p class="muted">${sec.ver ? `适用版本：${sec.ver} ｜ ` : ""}<a href="${sec.doc}" target="_blank" rel="noopener">官方文档 ↗</a> ｜ 对应指南 §${sec.id}</p>
       ${(sec.what || sec.use) ? `<div class="use-box">${sec.what ? `<p>📘 <b>是什么：</b>${sec.what}</p>` : ""}${sec.use ? `<p>💡 <b>什么时候用：</b>${sec.use}</p>` : ""}</div>` : ""}
@@ -184,9 +201,9 @@ function viewCourse(id) {
     </div>`;
   });
   html += `<div class="card"><h3>本章自测（答对 ≥2 题算通过）</h3><div id="quiz"></div></div>
-    <p><a href="#/exercises">→ 去「习题」做本章配套练习</a></p>`;
+    <p><a href="#/exercises/${layer.id}">→ 做本章配套练习</a></p>${nav}`;
   if (layer.id === COURSE[COURSE.length - 1].id) {
-    html += `<p>🎓 这是第一遍路线的最后一章。全部学完后，<a href="#/">回首页做「项目实战」收尾</a>。</p>`;
+    html += `<p>🎓 这是当前课程路线的最后一章。全部学完后，<a href="#/">回首页做「项目实战」收尾</a>。</p>`;
   }
   $app.innerHTML = html;
   bindRunners($app);
@@ -214,6 +231,7 @@ function viewCourse(id) {
     })
   );
   renderQuiz(layer);
+  if (sectionId) document.getElementById("section-" + sectionId)?.scrollIntoView({block:"start"});
 }
 
 /* 章末自测：点选项即判对错，全部答完记最好成绩 */
@@ -223,9 +241,11 @@ function renderQuiz(layer) {
     <div class="quiz-q" data-qi="${qi}">
       <p><b>${qi + 1}. ${q.q}</b></p>
       ${q.options.map((op, oi) => `<button class="option" data-oi="${oi}">${op}</button>`).join("")}
-      <p class="q-explain">${q.explain}</p>
-    </div>`).join("") + `<p id="quiz-result" class="muted"></p>`;
+      <p class="q-explain" role="status" aria-live="polite">${q.explain}</p>
+    </div>`).join("") + `<p id="quiz-result" class="muted" role="status" aria-live="polite"></p>`;
 
+  box.insertAdjacentHTML("beforeend", '<button id="quiz-retry">重新自测</button>');
+  box.querySelector("#quiz-retry").addEventListener("click", () => renderQuiz(layer));
   const answered = new Set();
   let score = 0;
   box.querySelectorAll(".quiz-q").forEach((qEl) => {
@@ -234,10 +254,10 @@ function renderQuiz(layer) {
       btn.addEventListener("click", () => {
         qEl.querySelectorAll(".option").forEach((b) => {
           b.disabled = true;
-          if (+b.dataset.oi === q.answer) b.classList.add("correct");
+          if (+b.dataset.oi === q.answer) { b.classList.add("correct"); b.textContent += " ✓ 正确答案"; }
         });
         if (+btn.dataset.oi === q.answer) score++;
-        else btn.classList.add("wrong");
+        else { btn.classList.add("wrong"); btn.textContent += " ✗ 你的选择"; }
         qEl.querySelector(".q-explain").classList.add("show");
         answered.add(+qEl.dataset.qi);
         if (answered.size === layer.quiz.length) {
@@ -251,10 +271,11 @@ function renderQuiz(layer) {
 }
 
 /* ---------- 视图 3：习题列表（按课程分层分组） ---------- */
-function viewExercises() {
+function viewExercises(layerId) {
+  if (layerId !== undefined && !COURSE.some(l => l.id === layerId)) return viewMissing();
   const stateMap = { todo: ["未做", "badge"], passed: ["已通过", "badge ok"], failed: ["待订正", "badge err"] };
   const groups = [];
-  EXERCISES.forEach((ex) => {
+  EXERCISES.filter(ex => !layerId || ex.layer === layerId).forEach((ex) => {
     let g = groups.find((x) => x.layerId === ex.layer);
     if (!g) {
       const layer = COURSE.find((l) => l.id === ex.layer);
@@ -264,7 +285,8 @@ function viewExercises() {
     g.items.push(ex);
   });
   $app.innerHTML = `<h1>分层习题</h1>
-    <p class="muted">★ 入门 / ★★ 基础 / ★★★ 进阶，共 ${EXERCISES.length} 题，覆盖第 1—6、8 层。判题在你浏览器里真实执行 Python 完成；部分题目改编自 zhiwehu/Python-programming-exercises 与 TheAlgorithms/Python。</p>` +
+    <p class="muted">★ 入门 / ★★ 基础 / ★★★ 进阶，共 ${EXERCISES.length} 题，覆盖全部已上线课程章节；不同章节题量不同。判题在你浏览器里真实执行 Python 完成；部分题目改编自 zhiwehu/Python-programming-exercises 与 TheAlgorithms/Python。</p>` +
+    (layerId ? `<p><a href="#/exercises">查看全部习题</a> ｜ <a href="#/course/${layerId}">返回本章课程</a></p>` : "") +
     groups.map((g) => {
       const done = g.items.filter((ex) => Progress.exerciseState(ex.id) === "passed").length;
       return `<h2 class="cs-group">${g.title}（已通过 ${done}/${g.items.length}）</h2>` +
@@ -284,18 +306,20 @@ function viewExercises() {
 
 /* ---------- 视图 4：做题页 ---------- */
 function viewExercise(id) {
-  const ex = EXERCISES.find((e) => e.id === id) || EXERCISES[0];
+  const ex = EXERCISES.find((e) => e.id === id);
+  if (!ex) return viewMissing();
   $app.innerHTML = `
     <h1>${ex.title} <span class="stars">${"★".repeat(ex.diff)}</span></h1>
     <p>${ex.brief}</p>
     <p class="muted">知识点：${ex.point} ｜ <a href="#/exercises">← 返回习题列表</a></p>
-    <textarea id="editor" class="editor"></textarea>
+    <p class="muted">草稿自动保存。Tab 缩进；按 Escape 后按 Tab 离开编辑器。${ex.layer < 4 ? '题目已提供函数模板：参数是输入，return 交回答案；只需修改缩进的函数体。<a href="#/course/4/4.1">函数入门说明</a>' : ""}</p>
+    <label for="editor">你的 Python 代码</label><textarea id="editor" class="editor" aria-label="习题 Python 代码"></textarea>
     <p>
-      <button id="judge-btn">▶ 运行判题</button>
+      <button id="judge-btn">▶ 运行判题</button><button id="judge-stop" hidden>停止运行</button>
       <button id="hint-btn">💡 提示（<span id="hint-no">0</span>/${ex.hints.length}）</button>
       <button id="sol-btn">查看解析</button>
     </p>
-    <div id="judge-out"></div>
+    <div id="judge-out" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="hints"></div>
     <div id="solution" style="display:none" class="solution-box">
       <b>参考实现：</b><pre id="sol-code"></pre>
@@ -303,10 +327,8 @@ function viewExercise(id) {
     </div>`;
 
   const editor = document.getElementById("editor");
-  editor.value = ex.starter;
-  // VS Code 式语法高亮编辑器（CDN 不可用时退回纯文本框）
-  const cm = makeEditor(editor);
-  const getCode = () => (cm ? cm.getValue() : editor.value);
+  const draft = draftEditor(editor, "exercise-" + ex.id, ex.starter);
+  const getCode = draft.get;
   const solPre = document.getElementById("sol-code");
   solPre.textContent = ex.solution;
   highlightInto(solPre);
@@ -326,86 +348,64 @@ function viewExercise(id) {
     s.style.display = s.style.display === "none" ? "block" : "none";
   });
 
-  document.getElementById("judge-btn").addEventListener("click", async (e) => {
-    const btn = e.target;
-    const out = document.getElementById("judge-out");
-    btn.disabled = true;
-    btn.textContent = "判题中…";
-    out.innerHTML = `<div class="banner">正在运行你的代码…</div>`;
-    const r = await PyRunner.judge(getCode(), ex.tests, (s) => {
-      out.innerHTML = `<div class="banner">${s}</div>`;
-    });
-    btn.disabled = false;
-    btn.textContent = "▶ 运行判题";
-    if (!r.ok) {
-      Progress.markExercise(ex.id, false);
-      out.innerHTML = `<div class="banner err">代码运行出错：\n${r.error}</div>`;
-      return;
-    }
-    const allPass = r.results.every((x) => x.pass);
-    Progress.markExercise(ex.id, allPass);
-    const lis = r.results.map((x) =>
-      `<li class="${x.pass ? "pass" : "fail"}">${x.pass ? "✓" : "✗"} ${x.name}${x.msg ? " — " + x.msg : ""}</li>`
-    ).join("");
-    out.innerHTML =
-      `<ul class="case-list">${lis}</ul>` +
-      (allPass
-        ? `<div class="banner ok">全部用例通过 🎉 已记录进度（错题本自动移除）</div>`
-        : `<div class="banner err">还有用例未通过，已加入「错题本」（在"我的进度"里可找到）</div>`);
+  const judgeStop = document.getElementById("judge-stop");
+  judgeStop.addEventListener("click", () => PyRunner.stop());
+  document.getElementById("judge-btn").addEventListener("click", async e => {
+    const btn = e.currentTarget, out = document.getElementById("judge-out");
+    btn.disabled = true; btn.textContent = "判题中…"; judgeStop.hidden = false;
+    out.textContent = "正在运行你的代码…";
+    try {
+      const r = await PyRunner.judge(getCode(), ex.tests, text => { out.textContent = text; });
+      if (!r.ok) {
+        Progress.markExercise(ex.id, false);
+        out.textContent = "代码运行出错：\n" + r.error; return;
+      }
+      const allPass = r.results.length > 0 && r.results.every(x => x.pass);
+      Progress.markExercise(ex.id, allPass);
+      out.innerHTML = `<ul class="case-list">${r.results.map(x => `<li class="${x.pass ? "pass" : "fail"}">${x.pass ? "✓" : "✗"} ${escapeHTML(x.name)}${x.msg ? " — " + escapeHTML(x.msg) : ""}</li>`).join("")}</ul>` +
+        `<div class="banner ${allPass ? "ok" : "err"}">${allPass ? "全部用例通过 🎉 已记录进度，已从错题本移除" : "还有用例未通过，已加入「我的进度」中的错题本"}</div>`;
+      if (r.output) { const pre = document.createElement("pre"); pre.textContent = r.output; out.prepend(pre); }
+    } catch (error) { out.textContent = "运行未完成：" + error.message + "；草稿已保留，可重试。"; }
+    finally { btn.disabled = false; btn.textContent = "▶ 运行判题"; judgeStop.hidden = true; }
   });
 }
 
 /* ---------- 视图 5：在线运行场（分条控制台） ---------- */
 function viewPlayground() {
-  $app.innerHTML = `
-    <h1>在线运行场（分条模式）</h1>
-    <p class="muted">像 Python 控制台一样：<b>每次运行一条</b>，变量会记住，表达式自动回显；「清空会话」可重来。input()、文件读写、第三方库请在本地环境使用。</p>
-    <div id="repl-history" class="card" style="min-height:60px"><span class="muted">还没有运行记录，在下面输入第一条吧。</span></div>
-    <textarea id="pg-editor" class="editor" style="min-height:90px"></textarea>
-    <p>
-      <button id="pg-run">▶ 运行本条（Ctrl+Enter）</button>
-      <button id="pg-clear">清空会话</button>
-    </p>`;
-  const ed = document.getElementById("pg-editor");
-  const hist = document.getElementById("repl-history");
-  ed.value = String.raw`x = 10`;
-  // 高亮编辑器；Ctrl/Cmd+Enter 运行本条（CDN 不可用时退回纯文本框 + 手动快捷键）
-  const cm = makeEditor(ed, { "Ctrl-Enter": () => runOne(), "Cmd-Enter": () => runOne() });
-  const getCode = () => (cm ? cm.getValue() : ed.value);
-  const clearCode = () => { if (cm) { cm.setValue(""); cm.focus(); } else { ed.value = ""; ed.focus(); } };
-  if (!cm) {
-    ed.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        e.preventDefault();
-        runOne();
-      }
-    });
-  }
-
+  $app.innerHTML = `<h1>在线运行场</h1>
+    <p class="muted">本条模式保留变量，整段模式使用独立环境。Python 3.12；顶层 asyncio.run 自动适配已有事件循环。文件位于临时虚拟文件系统，input() 与本机文件请在本地使用。运行超过 15 秒自动停止。</p>
+    <div id="repl-history" class="card" role="log" aria-live="polite"><span class="muted">在下面输入代码开始运行。</span></div>
+    <label for="pg-editor">Python 代码（草稿自动保存）</label>
+    <textarea id="pg-editor" class="editor" aria-label="运行场 Python 代码"></textarea>
+    <p class="muted">Ctrl+Enter 运行本条；Tab 缩进，Escape 后按 Tab 离开编辑器。运行失败时保留代码。</p>
+    <p><button id="pg-run">▶ 运行本条</button> <button id="pg-whole">整段运行</button>
+    <button id="pg-stop" hidden>停止运行</button> <button id="pg-clear">清空会话</button></p>`;
+  const ed = document.getElementById("pg-editor"), hist = document.getElementById("repl-history");
+  const draft = draftEditor(ed, "playground", "x = 10", {"Ctrl-Enter": () => runOne(false), "Cmd-Enter": () => runOne(false)});
+  if (!draft.cm) ed.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runOne(false); } });
+  const run = document.getElementById("pg-run"), whole = document.getElementById("pg-whole"),
+    stop = document.getElementById("pg-stop"), clear = document.getElementById("pg-clear");
   let running = false;
-  async function runOne() {
-    const code = getCode().trimEnd();
-    if (!code.trim() || running) return;
-    running = true;
-    if (hist.firstElementChild && hist.firstElementChild.tagName === "SPAN") hist.innerHTML = "";
+  async function runOne(full) {
+    if (running || !draft.get().trim()) return;
+    running = true; run.disabled = whole.disabled = clear.disabled = true; stop.hidden = false;
+    if (hist.firstElementChild?.tagName === "SPAN") hist.innerHTML = "";
     const entry = document.createElement("div");
-    entry.innerHTML = `<pre class="repl-in"></pre><div class="output show"></div>`;
-    entry.querySelector(".repl-in").textContent = ">>> " + code;
-    hist.appendChild(entry);
-    const outBox = entry.querySelector(".output");
-    outBox.textContent = "运行中…";
-    const r = await PyRunner.runStmt(code, (s) => { outBox.textContent = s; });
-    outBox.textContent =
-      (r.output ? r.output + "\n" : "") + (r.ok ? r.result || "" : r.error || "");
-    outBox.classList.toggle("err", !r.ok);
-    clearCode();
-    running = false;
+    entry.innerHTML = '<pre></pre><div class="output show" role="status" aria-live="polite"></div>';
+    entry.querySelector("pre").textContent = ">>> " + draft.get(); hist.append(entry);
+    const out = entry.querySelector(".output");
+    try {
+      const r = await PyRunner[full ? "run" : "runStmt"](draft.get(), text => { out.textContent = text; });
+      out.textContent = [r.output, r.ok ? r.result : r.error].filter(Boolean).join("\n") || "运行完成（没有输出）";
+      out.classList.toggle("err", !r.ok);
+    } catch (error) { out.textContent = error.message; out.classList.add("err"); }
+    finally { running = false; run.disabled = whole.disabled = clear.disabled = false; stop.hidden = true; }
   }
-
-  document.getElementById("pg-run").addEventListener("click", runOne);
-  document.getElementById("pg-clear").addEventListener("click", async () => {
-    await PyRunner.clearSession();
-    hist.innerHTML = '<span class="muted">会话已清空，变量全部重置。</span>';
+  run.addEventListener("click", () => runOne(false)); whole.addEventListener("click", () => runOne(true));
+  stop.addEventListener("click", () => PyRunner.stop());
+  clear.addEventListener("click", async () => {
+    try { await PyRunner.clearSession(); hist.textContent = "会话已清空；编辑器草稿保留。"; }
+    catch (error) { hist.textContent = error.message; }
   });
 }
 
@@ -423,7 +423,7 @@ function viewErrors() {
     g.items.push(er);
   });
   $app.innerHTML = `<h1>报错博物馆</h1>
-    <p class="muted">看 traceback 猜原因，点击选项立即揭晓。覆盖课程每一节（第 1—6、8 层），共 ${ERRORS.length} 条。</p>` +
+    <p class="muted">看 traceback 猜原因，点击选项立即揭晓。覆盖全部已上线课程小节，共 ${ERRORS.length} 条；答错后可复习对应小节。</p>` +
     groups.map((g) => {
       const done = g.items.filter((er) => Progress.isErrorDone(er.id)).length;
       return `<h2 class="cs-group">${g.title}（${done}/${g.items.length}）</h2>` +
@@ -432,8 +432,8 @@ function viewErrors() {
       <h3><span class="badge">§${er.sec}</span> ${er.title} ${Progress.isErrorDone(er.id) ? "✅" : ""}</h3>
       <pre></pre>
       ${er.options.map((op, oi) => `<button class="option" data-oi="${oi}">${op}</button>`).join("")}
-      <div class="q-explain">
-        <p>${er.explain}</p><b>正确写法：</b><pre class="fix"></pre>
+      <div class="q-explain" role="status" aria-live="polite">
+        <p>${er.explain}</p><p><a href="#/course/${er.sec.split(".")[0]}/${er.sec}">复习对应课程 →</a></p><b>正确写法：</b><pre class="fix"></pre>
       </div>
     </div>`).join("");
     }).join("");
@@ -446,13 +446,13 @@ function viewErrors() {
       btn.addEventListener("click", () => {
         card.querySelectorAll(".option").forEach((b) => {
           b.disabled = true;
-          if (+b.dataset.oi === er.answer) b.classList.add("correct");
+          if (+b.dataset.oi === er.answer) { b.classList.add("correct"); b.textContent += " ✓ 正确答案"; }
         });
         if (+btn.dataset.oi === er.answer) {
           Progress.markError(er.id);
           card.querySelector("h3").innerHTML += " ✅";
         } else {
-          btn.classList.add("wrong");
+          btn.classList.add("wrong"); btn.textContent += " ✗ 你的选择";
         }
         card.querySelector(".q-explain").classList.add("show");
       });
@@ -463,10 +463,10 @@ function viewErrors() {
 /* ---------- 项目实战：个人学习的最后一个环节（嵌在首页学习路线末尾） ---------- */
 function projectsHTML() {
   return `<h2>最后一步：项目实战</h2>
-    <p class="muted">六个递进项目，给第一遍学习收尾（对应指南第 20 层应用板块）。第三方库选型按四要素：<b>适用场景 / 入门门槛 / 维护状态 / 官方文档</b>（不以下载量为依据，2026-09 核对）。</p>` +
+    <p class="muted">六个递进项目，从标准库练习走向完整应用（对应指南第 20 层应用板块）。第三方库选型按四要素：<b>适用场景 / 入门门槛 / 维护状态 / 官方文档</b>（不以下载量为依据，2026-09 核对）。</p>` +
     PROJECTS.map((p) => `
     <div class="card">
-      <h3>${p.id}. ${p.title}</h3>
+      <h3><a href="#/project/${p.id}">${p.id}. ${p.title}</a></h3>
       <p>${p.brief}</p>
       <ul class="muted">
         <li>适用场景：${p.scene}</li>
@@ -474,8 +474,27 @@ function projectsHTML() {
         <li>维护状态：${p.maintenance}</li>
         <li>官方文档：<a href="${p.doc}" target="_blank" rel="noopener">${p.doc}</a></li>
       </ul>
-      <span class="badge">${p.unlock}</span> <span class="badge">涉及：${p.skills}</span>
+      <span class="badge">${p.unlock}</span> <span class="badge">涉及：${p.skills}</span><p><a class="go-btn" href="#/project/${p.id}">开始项目 →</a></p>
     </div>`).join("");
+}
+
+function viewProject(id) {
+  const project = PROJECTS.find(p => p.id === id), detail = PROJECT_DETAILS.find(p => p.id === id);
+  if (!project || !detail) return viewMissing();
+  $app.innerHTML = `<h1>${project.title}</h1><p>${project.brief}</p><p><a href="#/">← 返回学习路线</a></p>
+    <div class="card"><h2>完成步骤</h2><ol>${detail.steps.map(step => `<li>${escapeHTML(step)}</li>`).join("")}</ol>
+    <p>运行位置：本地 Python 环境。${id >= 3 ? "本项目需要安装对应第三方库。" : "本项目只使用标准库。"}</p><pre class="project-command"></pre></div>
+    <div class="card"><h2>项目文件</h2><p><a href="assets/projects/project-${id}-starter.py" download>下载起始代码</a> ｜ <a href="assets/projects/project-${id}.py" download>下载参考实现</a>
+    ${id === 2 ? ' ｜ <a href="assets/projects/scores.csv" download>下载成绩 CSV</a>' : ""}
+    ${id === 4 ? ' ｜ <a href="assets/projects/weather-fixture.json" download>下载示例天气 JSON</a>' : ""}</p>
+    <label for="project-editor">你的代码（草稿自动保存，可复制到本地）</label><textarea id="project-editor" class="editor" aria-label="项目 Python 代码"></textarea>
+    <p class="muted">Tab 缩进；Escape 后按 Tab 离开编辑器。</p></div>
+    <div class="card"><h2>验收清单</h2><p>完成本地测试后勾选，清单与学习进度一同保存。</p>${detail.checks.map((text, index) => `<label class="project-check"><input type="checkbox" data-index="${index}" ${Progress.projChecks(id).includes(index) ? "checked" : ""}>${escapeHTML(text)}</label>`).join("")}</div>
+    <details class="card"><summary>查看参考实现</summary><pre class="project-solution"></pre></details>`;
+  $app.querySelector(".project-command").textContent = detail.command;
+  $app.querySelector(".project-solution").textContent = detail.solution;
+  draftEditor(document.getElementById("project-editor"), "project-" + id, detail.starter);
+  $app.querySelectorAll(".project-check input").forEach(input => input.addEventListener("change", () => Progress.toggleProjCheck(id, +input.dataset.index)));
 }
 
 /* ---------- 视图 8：我的进度 ---------- */
@@ -498,10 +517,26 @@ function viewMe() {
       <p>待订正错题：<b>${s.wrong}</b></p>
     </div>
     <div class="card"><h3>错题本</h3><ul>${wrongHtml}</ul></div>
-    <p><button id="reset-btn">清空全部进度</button></p>`;
+    <div class="card"><h3>备份与恢复</h3><p>进度和草稿仅保存在当前浏览器。更换设备或清理浏览器前请导出；备份不包含问答密钥。</p>
+    <button id="export-progress">导出进度与草稿</button>
+    <label class="file-label">导入备份 <input id="import-progress" type="file" accept=".json,application/json"></label>
+    <p id="backup-status" role="status" aria-live="polite"></p></div>
+    <p><button id="reset-btn">清空全部进度与草稿</button></p>`;
   $app.querySelectorAll(".rm-wrong").forEach((b) =>
     b.addEventListener("click", () => { Progress.removeWrong(+b.dataset.id); viewMe(); })
   );
+  document.getElementById("export-progress").addEventListener("click", downloadBackup);
+  document.getElementById("import-progress").addEventListener("change", async e => {
+    const file = e.target.files[0], out = document.getElementById("backup-status");
+    if (!file) return;
+    try {
+      if (file.size > 20000000) throw new Error("文件超过 20 MB");
+      const text = await file.text();
+      if (!confirm("导入将替换当前进度和草稿，建议先导出备份。继续吗？")) return;
+      const saved = Progress.importData(text); viewMe();
+      document.getElementById("backup-status").textContent = saved ? "备份已恢复。" : "已载入本页，但无法写入浏览器存储，请导出备份。";
+    } catch (error) { out.textContent = "导入失败：" + error.message; }
+  });
   document.getElementById("reset-btn").addEventListener("click", () => Progress.reset());
 }
 
@@ -522,7 +557,7 @@ function viewCheatsheet() {
   let html = `
     <h1>知识速查</h1>
     <p class="muted">核心语法 ${CHEATSHEET.length} 条，1:1 覆盖指南第 1—20 层全部小节与附录（【一】第一遍 【二】第二阶段 【三】进阶 【附】附录）｜ 第三方库 ${LIB_LAYER.topics.length} 条单独维护，见本页末节。点击大层展开小层。</p>
-    <p><input id="cs-filter" class="filter-input" placeholder="全文检索：标题 / 正文 / 代码逐字命中，空格分隔多词（如：字典 切片）…"></p>`;
+    <p><label for="cs-filter">搜索知识点</label><input id="cs-filter" class="filter-input" placeholder="全文检索：标题 / 正文 / 代码逐字命中，空格分隔多词（如：字典 切片）…"></p><p id="cs-status" role="status" aria-live="polite"></p>`;
   CHEATSHEET_GROUPS.forEach((g) => { html += groupHTML(g); });
   html += groupHTML(LIB_LAYER, `<p class="muted cs-note">库生态变化快，本节与核心语法分开核对：最后核对 ${LIB_META.checked} ｜ 选库按四要素——适用场景 / 入门门槛 / 维护状态 / 官方文档，不以下载量为依据 ｜ <a href="${LIB_META.doc}" target="_blank" rel="noopener">PyPI ↗</a></p>`);
   $app.innerHTML = html;
@@ -542,6 +577,7 @@ function viewCheatsheet() {
     const kws = kw.split(/\s+/).filter(Boolean);             // 空格分隔多词，AND 匹配
     if (kw && !filtering) { filtering = true; groups.forEach((d) => (d.open = true)); }          // 筛选时自动展开全部大层
     if (!kw && filtering) { filtering = false; groups.forEach((d) => (d.open = d.dataset.useropen === "1")); } // 清空后恢复手动开合状态
+    let matches = 0;
     groups.forEach((d) => {
       let visible = 0;
       const cards = d.querySelectorAll(".topic-card");
@@ -551,16 +587,19 @@ function viewCheatsheet() {
         c.style.display = show ? "" : "none";
         if (show) visible++;
       });
+      matches += visible;
       const countEl = d.querySelector(".cs-count");
       if (countEl) countEl.textContent = kw ? `${visible}/${cards.length} 条` : `${cards.length} 条`;
       d.style.display = !kw || visible > 0 ? "" : "none";   // 无命中的大层整组隐藏
     });
+    document.getElementById("cs-status").textContent = kw ? (matches ? `找到 ${matches} 个专题` : "没有找到相关专题，请更换关键词或清空搜索。") : "";
   });
 }
 
 /* ---------- 视图 10：速查主题详情 ---------- */
 function viewCheatTopic(id) {
-  const t = CHEATSHEET_ALL.find((x) => x.id === id) || CHEATSHEET_ALL[0];
+  const t = CHEATSHEET_ALL.find((x) => x.id === id);
+  if (!t) return viewMissing();
   const idx = CHEATSHEET_ALL.indexOf(t);
   const prev = CHEATSHEET_ALL[idx - 1];
   const next = CHEATSHEET_ALL[idx + 1];
@@ -592,6 +631,8 @@ function qaEntryHtml(h) {
 }
 
 function qaLocalAnswer(q) {
+  const direct = QA.directAnswer(q);
+  if (direct) return direct;
   const hits = QA.retrieve(q, 3);
   if (!hits.length || hits[0].score < QA.MAYBE) {
     return `<p>🤔 这个问题里我没识别出 Python 相关的知识点——我只回答 Python 学习问题。试试这样问：</p>
@@ -609,9 +650,9 @@ function viewQA() {
   const aiOn = s.enabled && s.key;
   $app.innerHTML = `
     <h1>💬 学习问答</h1>
-    <p class="muted">知识库 = 本站 105 个速查专题 + 93 个课程小节（源自《Python 语法完全指南》）。
-      当前模式：${aiOn ? "<b>🤖 大模型增强</b>（检索站内资料作上下文）" : "<b>⚡ 本地检索</b>（离线可用）"}
-      ｜ <a href="javascript:void 0" id="qa-toggle-settings">⚙️ 接入大模型</a></p>
+    <p class="muted">知识库 = 本站 ${CHEATSHEET_ALL.length} 个速查与库专题 + ${COURSE.reduce((n,l)=>n+l.sections.length,0)} 个课程小节（源自《Python 语法完全指南》）。
+      当前模式：${aiOn ? "<b>🤖 大模型增强</b>（检索站内资料作上下文）" : "<b>⚡ 本地检索</b>（页面加载后无需外部接口）"}
+      ｜ <button id="qa-toggle-settings" aria-expanded="false">⚙️ 接入大模型</button></p>
     <div class="card qa-settings" id="qa-settings" style="display:none">
       <h3>⚙️ 接入大模型（可选）</h3>
       <p class="muted">填入任意 <b>OpenAI 兼容接口</b>即可升级为 AI 回答：检索到的站内资料会作为上下文一起发给模型（RAG）。
@@ -623,12 +664,12 @@ function viewQA() {
       <p><label><input id="qa-set-enabled" type="checkbox" ${s.enabled ? "checked" : ""}> 启用大模型增强</label>
         　<button id="qa-set-save" class="run-btn">保存</button> <span id="qa-set-msg" class="muted"></span></p>
     </div>
-    <div class="qa-log" id="qa-log"></div>
+    <div class="qa-log" id="qa-log" role="log" aria-live="polite"></div>
     <div class="qa-chips">
       ${["round(2.5) 为什么是 2？", "is 和 == 有什么区别？", "列表和元组的区别", "怎么读取文件？", "什么是装饰器？", "怎么安装第三方库？"].map((c) => `<button class="qa-chip">${c}</button>`).join("")}
     </div>
     <div class="qa-input-row">
-      <input id="qa-input" type="text" placeholder="输入 Python 问题，回车发送…" autocomplete="off">
+      <label class="sr-only" for="qa-input">你的 Python 学习问题</label><input id="qa-input" type="text" placeholder="输入 Python 问题，回车发送…" autocomplete="off">
       <button id="qa-send" class="run-btn">发送</button>
     </div>`;
 
@@ -664,20 +705,22 @@ function viewQA() {
     }
   };
   $app.querySelector("#qa-send").addEventListener("click", () => send(input.value));
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") send(input.value); });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) send(input.value); });
   $app.querySelectorAll(".qa-chip").forEach((b) => b.addEventListener("click", () => send(b.textContent)));
   $app.querySelector("#qa-toggle-settings").addEventListener("click", () => {
     const p = $app.querySelector("#qa-settings");
     p.style.display = p.style.display === "none" ? "" : "none";
+    document.getElementById("qa-toggle-settings").setAttribute("aria-expanded", p.style.display !== "none");
   });
   $app.querySelector("#qa-set-save").addEventListener("click", () => {
-    QA.saveLlm({
+    const saved = QA.saveLlm({
       enabled: $app.querySelector("#qa-set-enabled").checked,
       base: $app.querySelector("#qa-set-base").value.trim() || "https://api.openai.com/v1",
       model: $app.querySelector("#qa-set-model").value.trim() || "gpt-4o-mini",
       key: $app.querySelector("#qa-set-key").value.trim(),
     });
-    viewQA();
+    if (saved) viewQA();
+    else document.getElementById("qa-set-msg").textContent = "保存失败：浏览器存储不可用。请保留设置后重试。";
   });
   input.focus();
 }
@@ -689,6 +732,7 @@ function render() {
   const page = parts[1] || "";
   const arg = parts[2];
   window.scrollTo(0, 0);
+  if (location.hash === "#main-content") { document.getElementById("main-content").focus(); return; }
   const mode = Mode.get();
   document.querySelectorAll(".nav-link").forEach((a) => {
     const dm = a.dataset.mode || "all";
@@ -697,18 +741,26 @@ function render() {
       "active",
       a.dataset.page === (page || (mode === "cheat" ? "cheatsheet" : "home"))
     );
+    if (a.classList.contains("active")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
-  if (page === "course") viewCourse(+(arg || 1));
-  else if (page === "exercises") viewExercises();
+  if (page === "course") viewCourse(+(arg || 1), parts[3]);
+  else if (page === "exercises") viewExercises(arg ? +arg : undefined);
   else if (page === "exercise") viewExercise(+(arg || 1));
+  else if (page === "project") viewProject(+arg);
   else if (page === "playground") viewPlayground();
   else if (page === "errors") viewErrors();
   else if (page === "me") viewMe();
   else if (page === "qa") viewQA();
   else if (page === "cheatsheet") { if (arg) viewCheatTopic(arg); else viewCheatsheet(); }
+  else if (page) viewMissing();
   else if (mode === "cheat") viewCheatsheet();
   else viewHome();
   $app.insertAdjacentHTML("beforeend", metaFooterHTML());
+  document.title = ($app.querySelector("h1,h2")?.textContent || "首页") + " · Python 新手学堂";
+  $app.querySelectorAll("h1").forEach(h => h.setAttribute("tabindex", "-1"));
+  if (page === "course" && parts[3]) document.getElementById("section-" + parts[3])?.focus({preventScroll:true});
+  else if (page !== "qa") $app.querySelector("h1")?.focus({preventScroll:true});
+  storageNotice();
 }
 window.addEventListener("hashchange", render);
 render();
