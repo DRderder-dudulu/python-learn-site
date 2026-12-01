@@ -2,9 +2,11 @@
 const PyRunner = (() => {
   const scriptURL = document.currentScript?.src || new URL('js/pyrunner.js', location.href).href;
   let worker, pending, ready, sequence = 0;
+  let loading = false, lastLoadStatus = "";
+  const loadListeners = new Set();
   function stop(reason = '运行已停止；运行场会话已重置，草稿仍保留。') {
     if (worker) worker.terminate();
-    worker = null; ready = null;
+    worker = null; ready = null; loading = false; lastLoadStatus = ""; loadListeners.clear();
     if (pending) {
       clearTimeout(pending.timer);
       pending.reject(new Error(reason)); pending = null;
@@ -14,7 +16,7 @@ const PyRunner = (() => {
     if (pending) return Promise.reject(new Error('另一个程序正在运行，请等待或先停止它。'));
     if (!worker) {
       if (typeof Worker === 'undefined') return Promise.reject(new Error('当前浏览器不支持独立运行环境，请使用新版浏览器并通过 HTTP/HTTPS 打开网站。'));
-      worker = new Worker(new URL('pyworker.js?v=2.4', scriptURL));
+      worker = new Worker(new URL('pyworker.js?v=2.5', scriptURL));
       worker.onmessage = ({ data }) => {
         if (!pending || data.id !== pending.id) return;
         if (data.status !== undefined) { pending.onStatus?.(data.status); return; }
@@ -31,7 +33,23 @@ const PyRunner = (() => {
     });
   }
   function ensure(onStatus) {
-    if (!ready) ready = rpc('ensure', [], onStatus, 60000).catch(e => { stop(e.message); throw e; });
+    if (!ready) {
+      loading = true;
+      const attempt = rpc('ensure', [], text => {
+        lastLoadStatus = text;
+        for (const listener of loadListeners) listener(text);
+      }, 60000).catch(error => {
+        if (ready === attempt) stop(error.message);
+        throw error;
+      }).finally(() => {
+        if (ready === attempt) { loading = false; loadListeners.clear(); }
+      });
+      ready = attempt;
+    }
+    if (onStatus && loading) {
+      loadListeners.add(onStatus);
+      if (lastLoadStatus) onStatus(lastLoadStatus);
+    }
     return ready;
   }
   async function call(method, args, onStatus) {

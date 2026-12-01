@@ -1,0 +1,799 @@
+[
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/pathlib.html",
+    "pages": [
+      "#/",
+      "#/course/8",
+      "#/course/20",
+      "#/cheatsheet/8_2",
+      "#/cheatsheet/20_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/csv.html",
+    "pages": [
+      "#/"
+    ]
+  },
+  {
+    "url": "https://openpyxl.readthedocs.io/",
+    "pages": [
+      "#/"
+    ]
+  },
+  {
+    "url": "https://requests.readthedocs.io/",
+    "pages": [
+      "#/"
+    ]
+  },
+  {
+    "url": "https://typer.tiangolo.com/",
+    "pages": [
+      "#/"
+    ]
+  },
+  {
+    "url": "https://fastapi.tiangolo.com/zh/",
+    "pages": [
+      "#/"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3/",
+    "pages": [
+      "#/",
+      "#/errors",
+      "#/qa",
+      "#/me",
+      "#/exercises",
+      "#/cheatsheet",
+      "#/course/1",
+      "#/course/2",
+      "#/course/3",
+      "#/course/4",
+      "#/course/5",
+      "#/course/6",
+      "#/course/7",
+      "#/course/8",
+      "#/course/9",
+      "#/course/11",
+      "#/course/12",
+      "#/course/13",
+      "#/course/14",
+      "#/course/18",
+      "#/course/19",
+      "#/course/20",
+      "#/cheatsheet/1_1",
+      "#/cheatsheet/1_2",
+      "#/cheatsheet/1_3",
+      "#/cheatsheet/1_4",
+      "#/cheatsheet/1_5",
+      "#/cheatsheet/1_6",
+      "#/cheatsheet/1_7",
+      "#/cheatsheet/1_8",
+      "#/cheatsheet/1_9",
+      "#/cheatsheet/2_1",
+      "#/cheatsheet/2_2",
+      "#/cheatsheet/2_3",
+      "#/cheatsheet/2_4",
+      "#/cheatsheet/3_1",
+      "#/cheatsheet/3_2",
+      "#/cheatsheet/3_3",
+      "#/cheatsheet/3_4",
+      "#/cheatsheet/3_5",
+      "#/cheatsheet/3_6",
+      "#/cheatsheet/3_7",
+      "#/cheatsheet/3_8",
+      "#/cheatsheet/4_1",
+      "#/cheatsheet/4_2",
+      "#/cheatsheet/4_3",
+      "#/cheatsheet/4_4",
+      "#/cheatsheet/4_5",
+      "#/cheatsheet/4_6",
+      "#/cheatsheet/4_7",
+      "#/cheatsheet/5_1",
+      "#/cheatsheet/5_2",
+      "#/cheatsheet/5_3",
+      "#/cheatsheet/5_4",
+      "#/cheatsheet/5_5",
+      "#/cheatsheet/5_6",
+      "#/cheatsheet/5_7",
+      "#/cheatsheet/5_8",
+      "#/cheatsheet/5_9",
+      "#/cheatsheet/6_1",
+      "#/cheatsheet/6_2",
+      "#/cheatsheet/6_3",
+      "#/cheatsheet/6_4",
+      "#/cheatsheet/6_5",
+      "#/cheatsheet/7_1",
+      "#/cheatsheet/7_2",
+      "#/cheatsheet/7_3",
+      "#/cheatsheet/7_4",
+      "#/cheatsheet/7_5",
+      "#/cheatsheet/8_1",
+      "#/cheatsheet/8_2",
+      "#/cheatsheet/8_3",
+      "#/cheatsheet/8_4",
+      "#/cheatsheet/9_1",
+      "#/cheatsheet/9_2",
+      "#/cheatsheet/9_3",
+      "#/cheatsheet/9_4",
+      "#/cheatsheet/10_1",
+      "#/cheatsheet/10_2",
+      "#/cheatsheet/11_1",
+      "#/cheatsheet/11_2",
+      "#/cheatsheet/11_3",
+      "#/cheatsheet/11_4",
+      "#/cheatsheet/12_1",
+      "#/cheatsheet/12_2",
+      "#/cheatsheet/13_1",
+      "#/cheatsheet/13_2",
+      "#/cheatsheet/13_3",
+      "#/cheatsheet/13_4",
+      "#/cheatsheet/13_5",
+      "#/cheatsheet/13_6",
+      "#/cheatsheet/14_1",
+      "#/cheatsheet/14_2",
+      "#/cheatsheet/14_3",
+      "#/cheatsheet/14_4",
+      "#/cheatsheet/15_1",
+      "#/cheatsheet/16_1",
+      "#/cheatsheet/16_2",
+      "#/cheatsheet/16_3",
+      "#/cheatsheet/16_4",
+      "#/cheatsheet/17_1",
+      "#/cheatsheet/17_2",
+      "#/cheatsheet/17_3",
+      "#/cheatsheet/18_1",
+      "#/cheatsheet/18_2",
+      "#/cheatsheet/18_3",
+      "#/cheatsheet/18_4",
+      "#/cheatsheet/18_5",
+      "#/cheatsheet/18_6",
+      "#/cheatsheet/18_7",
+      "#/cheatsheet/18_8",
+      "#/cheatsheet/19_1",
+      "#/cheatsheet/19_2",
+      "#/cheatsheet/19_3",
+      "#/cheatsheet/19_4",
+      "#/cheatsheet/19_5",
+      "#/cheatsheet/19_6",
+      "#/cheatsheet/19_7",
+      "#/cheatsheet/20_1",
+      "#/cheatsheet/20_2",
+      "#/cheatsheet/20_3",
+      "#/cheatsheet/20_4",
+      "#/cheatsheet/20_5",
+      "#/cheatsheet/A_1",
+      "#/cheatsheet/A_2",
+      "#/cheatsheet/A_3",
+      "#/cheatsheet/A_4",
+      "#/cheatsheet/A_5",
+      "#/cheatsheet/21_0",
+      "#/cheatsheet/21_1",
+      "#/cheatsheet/21_2",
+      "#/cheatsheet/21_3",
+      "#/cheatsheet/21_4",
+      "#/cheatsheet/21_5",
+      "#/cheatsheet/21_6",
+      "#/cheatsheet/21_7",
+      "#/cheatsheet/21_8",
+      "#/cheatsheet/21_9",
+      "#/cheatsheet/21_10",
+      "#/cheatsheet/21_11",
+      "#/cheatsheet/21_12",
+      "#/cheatsheet/21_13",
+      "#/cheatsheet/21_14",
+      "#/project/1",
+      "#/project/2",
+      "#/project/3",
+      "#/project/4",
+      "#/project/5",
+      "#/project/6"
+    ]
+  },
+  {
+    "url": "https://pypi.org/",
+    "pages": [
+      "#/cheatsheet"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/introduction.html",
+    "pages": [
+      "#/course/1",
+      "#/cheatsheet/1_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/lexical_analysis.html#identifiers",
+    "pages": [
+      "#/course/1",
+      "#/cheatsheet/1_2"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/lexical_analysis.html#indentation",
+    "pages": [
+      "#/course/1",
+      "#/cheatsheet/1_3"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/simple_stmts.html#assignment-statements",
+    "pages": [
+      "#/course/1",
+      "#/cheatsheet/1_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/stdtypes.html#numeric-types-int-float-complex",
+    "pages": [
+      "#/course/1",
+      "#/cheatsheet/1_5"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/stdtypes.html#text-sequence-type-str",
+    "pages": [
+      "#/course/1",
+      "#/cheatsheet/1_6"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/stdtypes.html#truth-value-testing",
+    "pages": [
+      "#/course/1",
+      "#/cheatsheet/1_7"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/functions.html#print",
+    "pages": [
+      "#/course/1",
+      "#/cheatsheet/1_8"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/expressions.html#operator-precedence",
+    "pages": [
+      "#/course/1",
+      "#/cheatsheet/1_9"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/controlflow.html#if-statements",
+    "pages": [
+      "#/course/2",
+      "#/cheatsheet/2_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/controlflow.html",
+    "pages": [
+      "#/course/2",
+      "#/cheatsheet/2_2"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/controlflow.html#for-statements",
+    "pages": [
+      "#/course/2",
+      "#/cheatsheet/2_3"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/compound_stmts.html#the-match-statement",
+    "pages": [
+      "#/course/2",
+      "#/cheatsheet/2_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/stdtypes.html#lists",
+    "pages": [
+      "#/course/3",
+      "#/cheatsheet/3_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/stdtypes.html#tuples",
+    "pages": [
+      "#/course/3",
+      "#/cheatsheet/3_2"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/stdtypes.html#mapping-types-dict",
+    "pages": [
+      "#/course/3",
+      "#/cheatsheet/3_3"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/stdtypes.html#set-types-set-frozenset",
+    "pages": [
+      "#/course/3",
+      "#/cheatsheet/3_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/stdtypes.html#string-methods",
+    "pages": [
+      "#/course/3",
+      "#/cheatsheet/3_5"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/stdtypes.html#common-sequence-operations",
+    "pages": [
+      "#/course/3",
+      "#/cheatsheet/3_6"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/datastructures.html#tuples-and-sequences",
+    "pages": [
+      "#/course/3",
+      "#/cheatsheet/3_7"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/simple_stmts.html#the-del-statement",
+    "pages": [
+      "#/course/3",
+      "#/cheatsheet/3_8"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/controlflow.html#defining-functions",
+    "pages": [
+      "#/course/4",
+      "#/course/12",
+      "#/cheatsheet/4_1",
+      "#/cheatsheet/4_7"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/controlflow.html#more-on-defining-functions",
+    "pages": [
+      "#/course/4",
+      "#/cheatsheet/4_2"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/expressions.html#calls",
+    "pages": [
+      "#/course/4",
+      "#/cheatsheet/4_3"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/classes.html#python-scopes-and-namespaces",
+    "pages": [
+      "#/course/4",
+      "#/cheatsheet/4_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/controlflow.html#lambda-expressions",
+    "pages": [
+      "#/course/4",
+      "#/cheatsheet/4_5"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/controlflow.html#function-annotations",
+    "pages": [
+      "#/course/4",
+      "#/cheatsheet/4_6"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/errors.html",
+    "pages": [
+      "#/course/5",
+      "#/cheatsheet/5_1",
+      "#/cheatsheet/5_9"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/errors.html#raising-exceptions",
+    "pages": [
+      "#/course/5",
+      "#/cheatsheet/5_3",
+      "#/cheatsheet/5_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/exceptions.html",
+    "pages": [
+      "#/course/5",
+      "#/cheatsheet/5_5"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/errors.html#user-defined-exceptions",
+    "pages": [
+      "#/course/5",
+      "#/cheatsheet/5_6"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/simple_stmts.html#the-assert-statement",
+    "pages": [
+      "#/course/5",
+      "#/cheatsheet/5_7"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/modules.html",
+    "pages": [
+      "#/course/6",
+      "#/cheatsheet/6_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/modules.html#executing-modules-as-scripts",
+    "pages": [
+      "#/course/6",
+      "#/cheatsheet/6_2"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/modules.html#packages",
+    "pages": [
+      "#/course/6",
+      "#/course/18",
+      "#/cheatsheet/6_3",
+      "#/cheatsheet/18_3"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/index.html",
+    "pages": [
+      "#/course/6",
+      "#/cheatsheet/6_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/__future__.html",
+    "pages": [
+      "#/course/6",
+      "#/cheatsheet/6_5"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/classes.html",
+    "pages": [
+      "#/course/7",
+      "#/cheatsheet/7_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/classes.html#class-objects",
+    "pages": [
+      "#/course/7"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/classes.html#instance-objects",
+    "pages": [
+      "#/course/7",
+      "#/cheatsheet/7_2"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/classes.html#class-and-instance-variables",
+    "pages": [
+      "#/course/7"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/classes.html#inheritance",
+    "pages": [
+      "#/course/7",
+      "#/cheatsheet/7_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/datamodel.html#special-method-names",
+    "pages": [
+      "#/course/7",
+      "#/cheatsheet/7_5"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/functions.html#property",
+    "pages": [
+      "#/course/7",
+      "#/cheatsheet/7_3"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/inputoutput.html#reading-and-writing-files",
+    "pages": [
+      "#/course/8",
+      "#/cheatsheet/8_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/compound_stmts.html#the-with-statement",
+    "pages": [
+      "#/course/8",
+      "#/cheatsheet/8_3"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/shutil.html",
+    "pages": [
+      "#/course/8",
+      "#/cheatsheet/8_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/stdtypes.html#bytes-objects",
+    "pages": [
+      "#/course/9",
+      "#/cheatsheet/9_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/stdtypes.html#bytearray-objects",
+    "pages": [
+      "#/course/9",
+      "#/cheatsheet/9_2"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/io.html#io.BytesIO",
+    "pages": [
+      "#/course/9",
+      "#/cheatsheet/9_3"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/struct.html",
+    "pages": [
+      "#/course/9",
+      "#/cheatsheet/9_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/datastructures.html#list-comprehensions",
+    "pages": [
+      "#/course/11",
+      "#/cheatsheet/11_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/datastructures.html#nested-list-comprehensions",
+    "pages": [
+      "#/course/11"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/stdtypes.html#iterator-types",
+    "pages": [
+      "#/course/11",
+      "#/cheatsheet/11_2"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/classes.html#generators",
+    "pages": [
+      "#/course/11",
+      "#/cheatsheet/11_3"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/tutorial/classes.html#generator-expressions",
+    "pages": [
+      "#/course/11"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/itertools.html",
+    "pages": [
+      "#/course/11",
+      "#/cheatsheet/11_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/glossary.html#term-decorator",
+    "pages": [
+      "#/course/12",
+      "#/cheatsheet/12_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/functools.html#functools.wraps",
+    "pages": [
+      "#/course/12"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/contextlib.html#contextlib.contextmanager",
+    "pages": [
+      "#/course/12",
+      "#/cheatsheet/12_2"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/contextlib.html",
+    "pages": [
+      "#/course/12"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/typing.html",
+    "pages": [
+      "#/course/13",
+      "#/cheatsheet/13_1",
+      "#/cheatsheet/13_3",
+      "#/cheatsheet/13_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/simple_stmts.html#annotated-assignment-statements",
+    "pages": [
+      "#/course/13"
+    ]
+  },
+  {
+    "url": "https://mypy.readthedocs.io/en/latest/",
+    "pages": [
+      "#/course/13"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/stdtypes.html#types-genericalias",
+    "pages": [
+      "#/course/13",
+      "#/cheatsheet/13_2"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/dataclasses.html",
+    "pages": [
+      "#/course/13",
+      "#/cheatsheet/13_5"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/asyncio.html",
+    "pages": [
+      "#/course/14",
+      "#/cheatsheet/14_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/asyncio-task.html#coroutines",
+    "pages": [
+      "#/course/14",
+      "#/cheatsheet/14_2"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/asyncio-task.html#asyncio.gather",
+    "pages": [
+      "#/course/14",
+      "#/cheatsheet/14_3"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/compound_stmts.html#the-async-with-statement",
+    "pages": [
+      "#/course/14"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/asyncio-dev.html",
+    "pages": [
+      "#/course/14",
+      "#/cheatsheet/14_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/venv.html",
+    "pages": [
+      "#/course/18",
+      "#/cheatsheet/18_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/installing/index.html",
+    "pages": [
+      "#/course/18",
+      "#/cheatsheet/18_2"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/logging.html",
+    "pages": [
+      "#/course/18",
+      "#/cheatsheet/18_5"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/pdb.html",
+    "pages": [
+      "#/course/18"
+    ]
+  },
+  {
+    "url": "https://docs.pytest.org/en/stable/",
+    "pages": [
+      "#/course/18",
+      "#/cheatsheet/18_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/datamodel.html#descriptors",
+    "pages": [
+      "#/course/19",
+      "#/cheatsheet/19_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/datamodel.html#metaclasses",
+    "pages": [
+      "#/course/19",
+      "#/cheatsheet/19_2",
+      "#/cheatsheet/19_3"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/executionmodel.html#naming-and-binding",
+    "pages": [
+      "#/course/19",
+      "#/cheatsheet/19_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/reference/datamodel.html#slots",
+    "pages": [
+      "#/course/19",
+      "#/cheatsheet/19_5",
+      "#/cheatsheet/19_6"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/weakref.html",
+    "pages": [
+      "#/course/19",
+      "#/cheatsheet/19_7"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/re.html",
+    "pages": [
+      "#/course/20",
+      "#/cheatsheet/20_2"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/json.html",
+    "pages": [
+      "#/course/20",
+      "#/cheatsheet/18_7",
+      "#/cheatsheet/20_3"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/urllib.parse.html",
+    "pages": [
+      "#/course/20",
+      "#/cheatsheet/20_4"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/argparse.html",
+    "pages": [
+      "#/course/20",
+      "#/cheatsheet/18_6",
+      "#/cheatsheet/20_5"
+    ]
+  }
+]

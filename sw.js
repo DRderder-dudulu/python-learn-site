@@ -1,40 +1,47 @@
-/* ===== Service Worker：Pyodide 运行时持久缓存（在线版加速） =====
- * 只缓存 libs/pyodide/ 下的运行时大文件（约 13MB），其余请求一律直通网络。
- * 首次「运行」后运行时进入 Cache Storage，之后访问在线版秒加载；
- * 本地预览请通过 HTTP 服务打开；此缓存仅覆盖运行环境，不保证整站离线访问。
- * 升级 Pyodide 版本时把 CACHE 名一并改掉，让用户端重新缓存。
- */
-const CACHE = "pyodide-rt-0.26.4";
-const PREFIX = "/libs/pyodide/";
-
-self.addEventListener("install", () => {
-  self.skipWaiting();
+importScripts('offline-manifest.js');
+const ROOT = self.registration.scope;
+const PREFIX = 'python-learn-site:' + new URL(ROOT).pathname + ':';
+const CACHE = PREFIX + self.OFFLINE_VERSION;
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(self.OFFLINE_FILES.map(file => new Request(new URL(file, ROOT), {cache:'reload'})));
+    await cache.put(new URL('__offline_ready__', ROOT), new Response('ready'));
+    // An existing release stays active until the learner applies the update
+    // or closes its tabs. HTML and versioned assets must change together.
+  })());
 });
-
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("pyodide-rt-") && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  const clients = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  const openTabs = clients.filter(client => client.url.startsWith(ROOT));
+  // Applying in one tab must not invalidate older Worker URLs in other tabs.
+  // With all old tabs closed, an ordinary activation can reclaim old caches.
+  if(!openTabs.length) for (const key of await caches.keys()) if(key.startsWith(PREFIX) && key!==CACHE) await caches.delete(key);
+  await self.clients.claim();
+  for (const client of await self.clients.matchAll()) client.postMessage({type:'OFFLINE_READY'});
+})()));
+self.addEventListener('message', event => {
+  if(event.data?.type==='APPLY_UPDATE') event.waitUntil(self.skipWaiting());
+  if(event.data?.type==='CHECK_OFFLINE') event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE);
+    if(await cache.match(new URL('__offline_ready__',ROOT))) event.source?.postMessage({type:'OFFLINE_READY'});
+  })());
 });
-
-self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET") return;
-  const url = new URL(e.request.url);
-  if (url.origin !== self.location.origin || !url.pathname.includes(PREFIX)) return;
-  // 缓存优先：命中直接返回；未命中走网络并顺手写入缓存
-  e.respondWith(
-    caches.match(e.request).then(
-      (hit) =>
-        hit ||
-        fetch(e.request).then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(e.request, copy));
-          }
-          return res;
-        })
-    )
-  );
+self.addEventListener('fetch', event => {
+  const request=event.request,url=new URL(request.url);
+  if(request.method!=='GET' || url.origin!==new URL(ROOT).origin || !url.href.startsWith(ROOT))return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    if(request.mode==='navigate'){
+      const shell=await cache.match(new URL('index.html',ROOT));
+      return shell || fetch(request);
+    }
+    const hit=await cache.match(request);if(hit)return hit;
+    for(const key of await caches.keys()){
+      if(key!==CACHE && key.startsWith(PREFIX)){
+        const previous=await (await caches.open(key)).match(request);if(previous)return previous;
+      }
+    }
+    return fetch(request);
+  })());
 });

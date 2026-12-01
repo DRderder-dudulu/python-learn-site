@@ -197,3 +197,12 @@ label { font-weight:500; }
   h1 { font-size:26px; }
   table { display:block; max-width:100%; overflow-x:auto; }
 }
+/* Coarse-pointer devices need larger navigation and checkbox labels, including tablets. */
+@media (pointer: coarse) {
+  button, a.go-btn { min-height:44px; min-width:44px; }
+  .nav-link, nav .logo { display:inline-flex; align-items:center; min-height:44px; box-sizing:border-box; }
+  .project-check { min-height:44px; box-sizing:border-box; }
+  input[type="text"], input[type="password"], .filter-input, .qa-input-row input { font-size:16px; }
+}
+.cs-count, .cs-caret { flex-shrink:0; white-space:nowrap; }
+.cs-layer { min-width:0; overflow-wrap:anywhere; }

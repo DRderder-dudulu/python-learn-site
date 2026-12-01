@@ -46,3 +46,6 @@ test('manual stop rejects in-flight work and preserves ability to retry', async 
     assert.equal((await runner.run('print(9)')).output, '9');
   } finally { runner.stop(); }
 });
+test('a learner joining background warmup receives the current loading status',async()=>{
+ const runner=facade();try{const warmup=runner.ensure();const messages=[];await runner.ensure(message=>messages.push(message));await warmup;assert.ok(messages.some(message=>message.includes('加载 Python')));}finally{runner.stop();}
+});

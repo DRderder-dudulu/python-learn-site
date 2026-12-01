@@ -7,7 +7,9 @@
 在仓库目录运行 `python -m http.server 8000`，打开 `http://localhost:8000/`。
 代码执行使用 Web Worker，请通过 HTTP/HTTPS 访问，不要双击 HTML 以 file:// 打开。
 
-浏览器内运行 Python 3.12（Pyodide 0.26.4）。第一次加载需要下载约 15 MB 运行资源；同源运行资源会缓存，整站离线访问不作保证。SQLite 运行包已随站点提供。编辑器 CDN 不可用时回退为普通文本框。
+浏览器内运行 Python 3.12（Pyodide 0.26.4）。首次联网会准备约 17 MB 的课程、编辑器和 Python 离线资源。页面明确显示「离线资源已准备」后，可以断网重开网站、学习、判题和下载项目素材。SQLite 与 CodeMirror 编辑器资源随站点提供，无需访问第三方 CDN；编辑器加载失败时回退为普通文本框。外部文档和大模型问答仍需联网。浏览器清理数据、隐私模式或存储回收可能移除缓存及本机进度，请定期导出备份。
+
+新版资源下载完成后显示「应用更新」按钮；应用会刷新当前页面并保留草稿。其他已打开标签页仍可使用其缓存资源，避免执行中途被强制刷新。
 
 ## 学习与数据
 
@@ -31,4 +33,15 @@ python -m unittest discover -s tests -p "test_*.py"
 
 JavaScript 测试实际加载仓库中的 Pyodide WASM，验证整段/逐条运行、判题、变量隔离、停止与超时；页面交互在 DOM 环境验证。Node Worker 测试只适配消息传输与资源路径，执行的是实际生产 Worker 与引擎。
 
-这些自动检查不替代手机、屏幕阅读器与真实浏览器视觉验收。外部大模型调用需要自行配置兼容接口和密钥，本仓库测试不产生付费调用。
+浏览器验收使用独立 Chromium：
+
+```text
+npx playwright install chromium
+npm run test:browser
+```
+
+测试通过实际点击、键盘输入、触控模拟和下载操作执行，并覆盖真实页面缩放、独立浏览器进程重启、弱网、完整离线与版本升级。测试站点使用与 GitHub Pages 相同的 `/python-learn-site/` 路径，只提供可发布文件。离线清单以 Git 可发布文件生成，排除本地缓存，并统一换行后计算版本。
+
+外链检查：`node tools/inventory-links.cjs` 后执行 `python tools/check-links.py`。
+
+验收记录与截图见 [docs/verification/acceptance.md](docs/verification/acceptance.md)。手机测试属于 Chromium 尺寸/触控模拟，未替代 Android/iOS 真机、系统键盘和屏幕阅读器验收。外部大模型调用需要自行配置兼容接口和密钥，本仓库测试不产生付费调用。

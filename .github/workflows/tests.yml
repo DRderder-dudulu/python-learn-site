@@ -1,10 +1,14 @@
 name: Verify learning site
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,7 +19,17 @@ jobs:
         with:
           python-version: '3.13'
       - run: npm ci --ignore-scripts
+      - run: node tools/build-offline.cjs
+      - run: git diff --exit-code -- offline-manifest.js
       - run: npm test
       - run: python tools/verify_examples.py
       - run: python tools/verify_expects.py
       - run: python -m unittest discover -s tests -p "test_*.py"
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-verification
+          path: test-results/
+          retention-days: 14

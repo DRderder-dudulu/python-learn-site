@@ -51,7 +51,7 @@ function renderModeSwitch() {
 
 /* ---------- 站点统一元信息：每页页脚自动展示 ---------- */
 const SITE_META = {
-  release: "v2.4",
+  release: "v2.5",
   versions: "Python 3.8—3.14",
   checked: "2026-11",
   doc: "https://docs.python.org/zh-cn/3/",
@@ -772,7 +772,40 @@ if ("requestIdleCallback" in window) {
   setTimeout(() => PyRunner.ensure().catch(() => {}), 2000);
 }
 
-/* Pyodide 运行时持久缓存：仅在线（http/https）访问时注册 Service Worker，file:// 本地打开自动跳过 */
-if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+/* Offline readiness is shown only after the complete same-origin cache installs. */
+let offlineReady = false;
+function showNetworkStatus(message) {
+  const element = document.getElementById("network-status");
+  if (!element) return;
+  element.textContent = message || (offlineReady ? (navigator.onLine ? "离线资源已准备，可断网学习；进度仍保存在本机。" : "当前离线：课程、练习和 Python 可用；外部链接与大模型需联网。") : "正在准备离线资源，首次约需下载 17 MB；完成前请保持联网。");
 }
+window.addEventListener("online", () => showNetworkStatus());
+window.addEventListener("offline", () => showNetworkStatus(offlineReady ? "当前离线：课程、练习和 Python 可用；外部链接与大模型需联网。" : "当前离线，资源尚未准备完整；请恢复网络后刷新重试。"));
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.addEventListener("message", event => {
+    if (event.data?.type === "OFFLINE_READY") { offlineReady = true; showNetworkStatus(); }
+  });
+  let applyingUpdate = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (applyingUpdate) location.reload(); });
+  navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(registration => {
+    const showUpdate = () => {
+      const notice = document.getElementById("update-notice");
+      if (notice && registration.waiting && navigator.serviceWorker.controller) notice.hidden = false;
+    };
+    const apply = document.getElementById("apply-update");
+    if (apply) apply.onclick = () => {
+      if (!registration.waiting) return;
+      applyingUpdate = true; apply.disabled = true;
+      registration.waiting.postMessage({type:"APPLY_UPDATE"});
+    };
+    showUpdate();
+    if (registration.active) registration.active.postMessage({type:"CHECK_OFFLINE"});
+    const watch = worker => worker?.addEventListener("statechange", () => {
+      if (worker.state === "installed") showUpdate();
+      if (worker.state === "activated") worker.postMessage({type:"CHECK_OFFLINE"});
+      if (worker.state === "redundant" && !offlineReady) showNetworkStatus("离线资源准备失败；请保持联网并刷新重试。课程仍可在线使用。");
+    });
+    watch(registration.installing);
+    registration.addEventListener("updatefound", () => watch(registration.installing));
+  }).catch(() => showNetworkStatus("无法准备离线资源，请保持联网使用。"));
+} else showNetworkStatus("当前环境不支持离线缓存，请通过 HTTP/HTTPS 访问。" );

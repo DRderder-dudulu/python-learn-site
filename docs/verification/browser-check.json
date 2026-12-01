@@ -1,0 +1,97 @@
+{
+  "checked_at": "2026-12-01T03:35:36.580Z",
+  "browser": "Chromium 159.0.8154.6",
+  "playwright": "1.65.1",
+  "site_path": "/python-learn-site/",
+  "test_environment": "Isolated desktop Chromium and mobile/touch emulation; persistent test profiles for process restart/native browser zoom",
+  "passed": 16,
+  "failed": 0,
+  "weak_network": {
+    "latency_ms": 300,
+    "download_kib_per_second": 256,
+    "upload_kib_per_second": 128,
+    "cold_dom_ready_ms": 5776
+  },
+  "tests": [
+    {
+      "title": "desktop: course → example/steps → quiz → wrong answer → correction → progress",
+      "status": "passed",
+      "duration_ms": 3107
+    },
+    {
+      "title": "editor, playground stop/retry, project downloads and local Q&A use real UI",
+      "status": "passed",
+      "duration_ms": 5585
+    },
+    {
+      "title": "mobile layout and touch at 320px",
+      "status": "passed",
+      "duration_ms": 3449
+    },
+    {
+      "title": "mobile layout and touch at 360px",
+      "status": "passed",
+      "duration_ms": 3849
+    },
+    {
+      "title": "mobile layout and touch at 390px",
+      "status": "passed",
+      "duration_ms": 4149
+    },
+    {
+      "title": "mobile layout and touch at 768px",
+      "status": "passed",
+      "duration_ms": 3671
+    },
+    {
+      "title": "mobile layout and touch at 844px",
+      "status": "passed",
+      "duration_ms": 3901
+    },
+    {
+      "title": "native Chromium page zoom at 200% and 400% preserves layout and controls",
+      "status": "passed",
+      "duration_ms": 6249
+    },
+    {
+      "title": "browser process restart preserves progress, quiz, wrong list, drafts and project checklist; offline restart works",
+      "status": "passed",
+      "duration_ms": 8994
+    },
+    {
+      "title": "cold weak connection remains usable; blocked runtime gives recoverable failure",
+      "status": "passed",
+      "duration_ms": 67310
+    },
+    {
+      "title": "complete offline cache can browse unseen routes, execute async and SQLite, and download materials",
+      "status": "passed",
+      "duration_ms": 3717
+    },
+    {
+      "title": "mobile compositor zoom renders at 2x and 4x",
+      "status": "passed",
+      "duration_ms": 2052
+    },
+    {
+      "title": "all 93 course examples complete through the actual browser Run buttons",
+      "status": "passed",
+      "duration_ms": 10271
+    },
+    {
+      "title": "all 53 reference submissions pass through the actual browser editor and judge",
+      "status": "passed",
+      "duration_ms": 9044
+    },
+    {
+      "title": "progress backup downloads, resets and imports through real browser controls",
+      "status": "passed",
+      "duration_ms": 2482
+    },
+    {
+      "title": "a downloaded upgrade switches consistently and existing tabs can restart Python offline",
+      "status": "passed",
+      "duration_ms": 7195
+    }
+  ]
+}
