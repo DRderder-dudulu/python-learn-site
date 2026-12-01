@@ -25,7 +25,7 @@ function renderModeSwitch() {
 
 /* ---------- 站点统一元信息：每页页脚自动展示 ---------- */
 const SITE_META = {
-  release: "v2.3",
+  release: "v2.4",
   versions: "Python 3.8—3.14",
   checked: "2026-10",
   doc: "https://docs.python.org/zh-cn/3/",
@@ -157,11 +157,10 @@ function viewHome() {
     <div class="card hero">
       <h2>Python 新手学堂</h2>
       <p><b>面向中文初学者的 Python 3.8—3.14 学习与速查网站。</b>示例代码均经本地 Python 实际运行验证。</p>
-      <p class="muted">课程严格对齐《Python 3 语法完全指南》第一遍路线（第 1—6、8 层），每个语法点分条讲解并附官方文档链接；代码在浏览器内真实运行（本地 Pyodide，支持逐条运行）。进度存本机浏览器，无需账号。</p>
+      <p class="muted">课程共 16 层 93 节，从基础语法一路走到面向对象、异步编程与项目实战。每个语法点先用大白话告诉你「是什么、什么时候用」，再分条讲解并附官方文档链接；代码在浏览器内真实运行（本地 Pyodide，支持逐条运行）。进度存本机浏览器，无需账号。</p>
     </div>
-    <h2>学习路线（第一遍）</h2>
+    <h2>学习路线（共 16 层）</h2>
     ${cards}
-    <div class="card muted">第二阶段（面向对象、推导式、装饰器等）：规划中，将在后续版本加入</div>
     ${projectsHTML()}`;
 }
 
@@ -186,7 +185,7 @@ function viewCourse(id) {
   html += `<div class="card"><h3>本章自测（答对 ≥2 题算通过）</h3><div id="quiz"></div></div>
     <p><a href="#/exercises">→ 去「习题」做本章配套练习</a></p>`;
   if (layer.id === COURSE[COURSE.length - 1].id) {
-    html += `<p>🎓 这是第一遍路线的最后一章。全部学完后，<a href="#/">回首页做「项目实战」收尾</a>。</p>`;
+    html += `<p>🎓 这是课程路线的最后一章。全部学完后，<a href="#/">回首页做「项目实战」收尾</a>。</p>`;
   }
   $app.innerHTML = html;
   bindRunners($app);
@@ -463,7 +462,7 @@ function viewErrors() {
 /* ---------- 项目实战：个人学习的最后一个环节（嵌在首页学习路线末尾） ---------- */
 function projectsHTML() {
   return `<h2>最后一步：项目实战</h2>
-    <p class="muted">六个递进项目，给第一遍学习收尾（对应指南第 20 层应用板块）。第三方库选型按四要素：<b>适用场景 / 入门门槛 / 维护状态 / 官方文档</b>（不以下载量为依据，2026-09 核对）。</p>` +
+    <p class="muted">六个递进项目，给整条学习路线收尾（对应指南第 20 层应用板块）。第三方库选型按四要素：<b>适用场景 / 入门门槛 / 维护状态 / 官方文档</b>（不以下载量为依据，2026-09 核对）。</p>` +
     PROJECTS.map((p) => `
     <div class="card">
       <h3>${p.id}. ${p.title}</h3>
