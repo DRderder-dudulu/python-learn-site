@@ -138,4 +138,3 @@ test('comparison questions receive a direct answer and section links', async () 
   assert.match(doc.getElementById('qa-log').textContent, /可增删改/);
   assert.ok(doc.querySelector('a[href="#/course/3/3.2"]')); dom.window.close();
 });
-
