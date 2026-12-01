@@ -24,8 +24,9 @@ def run_code(code, cwd):
 
 
 def unesc(s):
-    """还原 JS 字符串转义（仅处理本站数据用到的几种）。"""
-    return s.replace('\\"', '"').replace("\\'", "'").replace("\\n", "\n").replace("\\\\", "\\")
+    """还原 JS 字符串转义（仅处理本站数据用到的几种）。
+    注意顺序：必须先把 \\\\ 收编为哨兵，否则 \\\\n 中的 \\n 会被误判成换行。"""
+    return s.replace("\\\\", "\x00").replace('\\"', '"').replace("\\'", "'").replace("\\n", "\n").replace("\x00", "\\")
 
 
 failures = []
@@ -58,14 +59,20 @@ print(f"  通过 {passed}/{len(blocks)}")
 # ---------- 2) 习题参考答案 + 判题用例 ----------
 ex = (ROOT / "js" / "data-exercises.js").read_text(encoding="utf-8")
 sol_blocks = re.findall(r'solution:\s*"((?:[^"\\]|\\.)*)"', ex)
-expr_blocks = re.findall(r"expr:\s*'((?:[^'\\]|\\.)*)'", ex)
+# expr 一律单行书写，值可能是 "…" 或 '…'，也可能是 "…" + '…' 的拼接；
+# 逐段提取字符串字面量并拼接内容（与 JS 语义一致）。
+str_lit = re.compile(r"""(['"])((?:\\.|(?!\1).)*)\1""")
+def extract_expr(line_tail):
+    return "".join(unesc(m.group(2)) for m in str_lit.finditer(line_tail))
+expr_line = re.compile(r"""expr:\s*(.+?)\s*\},?\s*$""", re.MULTILINE)
+expr_blocks = [extract_expr(m.group(1)) for m in expr_line.finditer(ex)]
 chunks = re.split(r"\{\s*id:\s*\d+", ex)[1:]
-case_counts = [len(re.findall(r"expr:\s*'", c)) for c in chunks]
+case_counts = [len(expr_line.findall(c)) for c in chunks]
 print(f"[习题] 答案 {len(sol_blocks)} 个，用例共 {len(expr_blocks)} 条")
 idx = 0
 for ti, sol in enumerate(sol_blocks):
     n = case_counts[ti] if ti < len(case_counts) else 0
-    exprs = [unesc(e) for e in expr_blocks[idx:idx + n]]
+    exprs = expr_blocks[idx:idx + n]   # extract_expr 内部已做过 unesc，这里不能再来一遍
     idx += n
     full = unesc(sol) + "\n\n" + "\n".join(exprs)
     with tempfile.TemporaryDirectory() as td:

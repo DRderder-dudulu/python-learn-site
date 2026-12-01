@@ -133,7 +133,7 @@ print(one.hex())
 print(struct.unpack(">Bf", one))
 
 # struct.pack("ih", 1000, 2)           # ⭐ 不写字节序就按本机习惯来：跨平台/写协议务必显式指定
-# struct.unpack(">hi", packed)         # ⭐ 错误示范（故意注释掉）：解包格式与打包不一致，会报 struct.error`,
+# struct.unpack(">hi", packed)         # ⭐ 错误示范（故意注释掉）：同为 6 字节所以不报错，但解出错值 (0, 65536002)——格式串错了是「静默出错」`,
       expect: "b'\\x00\\x00\\x03\\xe8\\x00\\x02'\n000003e80002\n(1000, 2)\ne80300000200\n6\n413f000000\n(65, 0.5)",
       note: "把 \">ih\" 换成 \"ih\"（不写字节序）对比 hex 输出，体会为什么要显式指定。",
     },

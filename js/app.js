@@ -25,7 +25,7 @@ function renderModeSwitch() {
 
 /* ---------- 站点统一元信息：每页页脚自动展示 ---------- */
 const SITE_META = {
-  release: "v2.4",
+  release: "v2.5",
   versions: "Python 3.8—3.14",
   checked: "2026-10",
   doc: "https://docs.python.org/zh-cn/3/",
@@ -263,7 +263,7 @@ function viewExercises() {
     g.items.push(ex);
   });
   $app.innerHTML = `<h1>分层习题</h1>
-    <p class="muted">★ 入门 / ★★ 基础 / ★★★ 进阶，共 ${EXERCISES.length} 题，覆盖第 1—6、8 层。判题在你浏览器里真实执行 Python 完成；部分题目改编自 zhiwehu/Python-programming-exercises 与 TheAlgorithms/Python。</p>` +
+    <p class="muted">★ 入门 / ★★ 基础 / ★★★ 进阶，共 ${EXERCISES.length} 题，覆盖全部 16 层。判题在你浏览器里真实执行 Python 完成；部分题目改编自 zhiwehu/Python-programming-exercises 与 TheAlgorithms/Python。</p>` +
     groups.map((g) => {
       const done = g.items.filter((ex) => Progress.exerciseState(ex.id) === "passed").length;
       return `<h2 class="cs-group">${g.title}（已通过 ${done}/${g.items.length}）</h2>` +
@@ -422,7 +422,7 @@ function viewErrors() {
     g.items.push(er);
   });
   $app.innerHTML = `<h1>报错博物馆</h1>
-    <p class="muted">看 traceback 猜原因，点击选项立即揭晓。覆盖课程每一节（第 1—6、8 层），共 ${ERRORS.length} 条。</p>` +
+    <p class="muted">看 traceback 猜原因，点击选项立即揭晓。覆盖课程全部 93 节，每节至少一条，共 ${ERRORS.length} 条。</p>` +
     groups.map((g) => {
       const done = g.items.filter((er) => Progress.isErrorDone(er.id)).length;
       return `<h2 class="cs-group">${g.title}（${done}/${g.items.length}）</h2>` +
