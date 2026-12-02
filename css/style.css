@@ -1,7 +1,7 @@
 /* 澄青学习台 · 轻朗版（v1.3）：轻色调、简洁清朗、背景抗疲劳
    设计稿见 outputs/ui-design-澄青学习台-轻朗版.html */
 :root {
-  --primary: #0D9488;        /* 澄青：链接、激活、主按钮 */
+  --primary: #087D73;        /* 澄青：链接、激活、主按钮 */
   --primary-deep: #0B7C71;
   --primary-bg: #E3F3F0;     /* 主色浅底：胶囊、hover */
   --accent: #F59E0B;         /* 琥珀：仅 ★ 星标等小面积点缀 */
@@ -162,3 +162,47 @@ details.cs-group .topic-card { margin-bottom: 0; box-shadow: none; }
 .topic-card h3 a:hover::after { opacity: 1; }
 a[href^="http"] { color: var(--muted-fg); text-decoration: underline dashed; text-underline-offset: 3px; }
 a[href^="http"]:hover { color: var(--primary-deep); }
+
+/* v2.4: keyboard access, long lessons and small screens */
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #8A5A0B; outline-offset: 3px; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.skip-link { position:fixed; top:-100px; left:12px; background:white; padding:12px; z-index:100; }
+.skip-link:focus { top:8px; }
+.chapter-nav { display:flex; justify-content:space-between; gap:12px; margin:16px 0; flex-wrap:wrap; }
+.course-section { scroll-margin-top:110px; }
+.course-toc ol { columns:2; padding-left:24px; }
+label { font-weight:500; }
+.file-label { display:inline-block; margin:12px; }
+#judge-out { white-space:pre-wrap; overflow-wrap:anywhere; }
+#quiz-result { min-height:1.75em; }
+#cs-status { min-height:1.75em; }
+.qa-input-row input { min-width:0; }
+.qa-settings input { max-width:100%; box-sizing:border-box; }
+.project-check { display:block; padding:6px 0; }
+.project-check input { margin-right:8px; }
+.table-scroll { overflow-x:auto; }
+@media (max-width:600px) {
+  body { padding:0 12px 40px; }
+  nav { position:static; gap:4px; }
+  nav .logo { width:100%; }
+  .nav-link { padding:8px 10px; }
+  button, .go-btn { min-height:44px; }
+  .card { padding:14px; }
+  .course-toc ol { columns:1; }
+  .course-section { scroll-margin-top:12px; }
+  .grid-2 { grid-template-columns:minmax(0,1fr); }
+  .runcode button { margin-bottom:6px; }
+  .qa-settings input { width:100% !important; }
+  h1 { font-size:26px; }
+  table { display:block; max-width:100%; overflow-x:auto; }
+}
+/* Coarse-pointer devices need larger navigation and checkbox labels, including tablets. */
+@media (pointer: coarse) {
+  button, a.go-btn { min-height:44px; min-width:44px; }
+  .nav-link, nav .logo { display:inline-flex; align-items:center; min-height:44px; box-sizing:border-box; }
+  .project-check { min-height:44px; box-sizing:border-box; }
+  input[type="text"], input[type="password"], .filter-input, .qa-input-row input { font-size:16px; }
+}
+.cs-count, .cs-caret { flex-shrink:0; white-space:nowrap; }
+.cs-layer { min-width:0; overflow-wrap:anywhere; }

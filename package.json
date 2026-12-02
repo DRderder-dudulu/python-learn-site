@@ -1,0 +1,14 @@
+{
+  "name": "python-learn-site",
+  "version": "2.7.0",
+  "private": true,
+  "scripts": {
+    "start:api": "node server/index.cjs",
+    "test": "node --test tests/*.test.cjs",
+    "test:browser": "node tools/build-offline.cjs && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "jsdom": "^26.1.0"
+  }
+}
