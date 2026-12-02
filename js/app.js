@@ -25,7 +25,7 @@ function renderModeSwitch() {
 
 /* ---------- 站点统一元信息：每页页脚自动展示 ---------- */
 const SITE_META = {
-  release: "v2.5",
+  release: "v2.6",
   versions: "Python 3.8—3.14",
   checked: "2026-10",
   doc: "https://docs.python.org/zh-cn/3/",
@@ -614,8 +614,10 @@ function viewQA() {
     <div class="card qa-settings" id="qa-settings" style="display:none">
       <h3>⚙️ 接入大模型（可选）</h3>
       <p class="muted">填入任意 <b>OpenAI 兼容接口</b>即可升级为 AI 回答：检索到的站内资料会作为上下文一起发给模型（RAG）。
-        密钥只保存在你自己浏览器的 localStorage，请求由浏览器直连服务商，本站没有服务器中转。
-        服务商需允许浏览器跨域调用；调用失败会自动回退本地回答。</p>
+        密钥只保存在你自己浏览器的 localStorage，请求由浏览器直连服务商，本站没有服务器中转；调用失败会自动回退本地回答。
+        <b>DeepSeek 已实测支持本站浏览器直连</b>，key 到 platform.deepseek.com 控制台申请。</p>
+      <p><button id="qa-set-preset" class="go-btn" type="button">⚡ 一键填入 DeepSeek 预设（推荐）</button>
+         <span class="muted">　日常问答用 deepseek-chat（快、便宜）；难题推理可改 deepseek-reasoner（慢一些，贵一些）。</span></p>
       <p><label>接口地址 <input id="qa-set-base" type="text" value="${esc1(s.base)}" style="width:58%"></label></p>
       <p><label>模型　　<input id="qa-set-model" type="text" value="${esc1(s.model)}"></label></p>
       <p><label>API Key <input id="qa-set-key" type="password" value="${esc1(s.key)}" style="width:58%"></label></p>
@@ -645,7 +647,7 @@ function viewQA() {
     input.value = "";
     pushMsg("user", esc1(q));
     const cur = QA.llmSettings();
-    const hits = QA.retrieve(q, 3);
+    const hits = QA.retrieve(q, 5);
     if (cur.enabled && cur.key) {
       pushMsg("ai", `<span class="muted">🤖 思考中…</span>`);
       const thinking = log.lastElementChild;
@@ -669,11 +671,16 @@ function viewQA() {
     const p = $app.querySelector("#qa-settings");
     p.style.display = p.style.display === "none" ? "" : "none";
   });
+  $app.querySelector("#qa-set-preset").addEventListener("click", () => {
+    $app.querySelector("#qa-set-base").value = "https://api.deepseek.com/v1";
+    $app.querySelector("#qa-set-model").value = "deepseek-chat";
+    $app.querySelector("#qa-set-key").focus();
+  });
   $app.querySelector("#qa-set-save").addEventListener("click", () => {
     QA.saveLlm({
       enabled: $app.querySelector("#qa-set-enabled").checked,
-      base: $app.querySelector("#qa-set-base").value.trim() || "https://api.openai.com/v1",
-      model: $app.querySelector("#qa-set-model").value.trim() || "gpt-4o-mini",
+      base: $app.querySelector("#qa-set-base").value.trim() || "https://api.deepseek.com/v1",
+      model: $app.querySelector("#qa-set-model").value.trim() || "deepseek-chat",
       key: $app.querySelector("#qa-set-key").value.trim(),
     });
     viewQA();

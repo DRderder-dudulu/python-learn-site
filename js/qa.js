@@ -216,9 +216,9 @@ const QA = (() => {
   function llmSettings() {
     try {
       const raw = localStorage.getItem(LLM_KEY);
-      if (raw) return Object.assign({ enabled: false, base: "https://api.openai.com/v1", model: "gpt-4o-mini", key: "" }, JSON.parse(raw));
+      if (raw) return Object.assign({ enabled: false, base: "https://api.deepseek.com/v1", model: "deepseek-chat", key: "" }, JSON.parse(raw));
     } catch { /* 无存储环境 */ }
-    return { enabled: false, base: "https://api.openai.com/v1", model: "gpt-4o-mini", key: "" };
+    return { enabled: false, base: "https://api.deepseek.com/v1", model: "deepseek-chat", key: "" };
   }
   function saveLlm(s) {
     try { localStorage.setItem(LLM_KEY, JSON.stringify(s)); } catch { /* 静默降级 */ }
@@ -232,7 +232,8 @@ const QA = (() => {
     ).join("\n\n");
     const sys = "你是 Python 新手助教，面向零基础学员。只用简体中文回答，语气温和、直接。" +
       "优先依据给定资料作答；资料未覆盖时可用可靠常识补充并注明「资料外补充」；" +
-      "与 Python 无关的问题礼貌拒绝并引导回 Python。回答控制在 300 字以内，需要示例时给出简短 Python 代码块。";
+      "与 Python 无关的问题礼貌拒绝并引导回 Python。回答控制在 300 字以内，需要示例时给出简短 Python 代码块。" +
+      "回答末尾另起一行，用「参考：资料1、资料3」的格式列出实际依据的资料编号；没用到资料则不列。";
     const res = await fetch(s.base.replace(/\/+$/, "") + "/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.key },
