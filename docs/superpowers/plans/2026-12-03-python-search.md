@@ -51,4 +51,4 @@ Files: `browser-tests/search.spec.cjs`, adapted existing tests, offline manifest
 - [x] Real-browser search→knowledge→exercise→return loop, restart restore, loading/cancel/fallback/offline, mobile and zoom checks.
 - [x] Run unit/runtime/example/project/offline/browser checks, compare original content with main, validate external links.
 - [x] Obtain a fresh whole-branch code review; fix material findings and rerun relevant checks.
-- [ ] Regenerate manifest, commit and push the existing review branch, update PR with tested features and remaining live-AI deployment requirements.
+- [x] Regenerate manifest, commit and push the existing review branch, update PR with tested features and remaining live-AI deployment requirements.
