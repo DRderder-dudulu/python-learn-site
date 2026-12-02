@@ -43,7 +43,7 @@ function renderModeSwitch() {
   box.querySelectorAll(".mode-btn").forEach((b) =>
     b.addEventListener("click", () => {
       Mode.set(b.dataset.m);
-      location.hash = b.dataset.m === "cheat" ? "#/cheatsheet" : "#/";
+      location.hash = b.dataset.m === "cheat" ? "#/cheatsheet" : "#/learn";
       render(); // 立即重渲染（hash 变化时 hashchange 也会触发，幂等）
     })
   );
@@ -51,9 +51,9 @@ function renderModeSwitch() {
 
 /* ---------- 站点统一元信息：每页页脚自动展示 ---------- */
 const SITE_META = {
-  release: "v2.5",
+  release: "v2.7",
   versions: "Python 3.8—3.14",
-  checked: "2026-11",
+  checked: "2026-12",
   doc: "https://docs.python.org/zh-cn/3/",
 };
 function metaFooterHTML() {
@@ -168,10 +168,11 @@ function viewHome() {
   }).join("");
   $app.innerHTML = `
     <div class="card hero">
-      <h2>Python 新手学堂</h2>
+      <h1>学习中心</h1>
       <p><b>面向中文初学者的 Python 3.8—3.14 学习与速查网站。</b>示例代码均经本地 Python 实际运行验证。</p>
       <p class="muted">课程含 ${COURSE.length} 章、${COURSE.reduce((n,l)=>n+l.sections.length,0)} 小节，覆盖入门、面向对象、装饰器、异步与工程基础。示例在浏览器独立环境中运行，可停止；进度与草稿保存在本机浏览器，可在「我的进度」导出备份。</p>
     </div>
+    <section id="account-placeholder" class="card account-placeholder" aria-labelledby="account-heading"><div><h2 id="account-heading">学习账号 · 即将开放</h2><p class="muted">注册开放后，可通过账号管理学习记录。当前进度和草稿继续保存在此浏览器，可在「我的进度」导出备份。</p></div><button type="button" disabled aria-describedby="account-heading">注册 / 登录 · 即将开放</button></section>
     <h2>学习路线</h2><p class="muted">零基础先学第 1—6、8 层；再学习面向对象与进阶课程。编号沿用指南，第 10、15—17 层目前仅提供速查专题。</p>
     ${cards}
     <div class="card"><a href="#/cheatsheet">查看完整知识速查 →</a><p class="muted">课程与速查各有侧重；每章入口列出前置知识。</p></div>
@@ -183,7 +184,7 @@ function viewCourse(id, sectionId) {
   const layer = COURSE.find((l) => l.id === id);
   if (!layer || (sectionId && !layer.sections.some(sec => sec.id === sectionId))) return viewMissing();
   const index = COURSE.indexOf(layer);
-  const nav = `<div class="chapter-nav">${index > 0 ? `<a href="#/course/${COURSE[index-1].id}">← 上一章</a>` : ""}<a href="#/">学习路线</a>${index < COURSE.length-1 ? `<a href="#/course/${COURSE[index+1].id}">下一章 →</a>` : ""}</div>`;
+  const nav = `<div class="chapter-nav">${index > 0 ? `<a href="#/course/${COURSE[index-1].id}">← 上一章</a>` : ""}<a href="#/learn">学习路线</a>${index < COURSE.length-1 ? `<a href="#/course/${COURSE[index+1].id}">下一章 →</a>` : ""}</div>`;
   let html = `<h1>${layer.title}</h1>
     <p class="muted">目标：${layer.goal} ｜ 前置：${layer.prereq} ｜ 约 ${layer.minutes} 分钟</p>`;
   html += nav + `<details class="card course-toc" open><summary>本章目录</summary><ol>${layer.sections.map(sec => `<li><a href="#/course/${layer.id}/${sec.id}">§${sec.id} ${sec.title}</a></li>`).join("")}</ol></details><p class="muted">浏览器内运行 Python 3.12；文件保存在临时虚拟文件系统。顶层 asyncio.run 入口自动适配已有事件循环；input() 和本机文件请在本地环境使用。</p>`;
@@ -203,7 +204,7 @@ function viewCourse(id, sectionId) {
   html += `<div class="card"><h3>本章自测（答对 ≥2 题算通过）</h3><div id="quiz"></div></div>
     <p><a href="#/exercises/${layer.id}">→ 做本章配套练习</a></p>${nav}`;
   if (layer.id === COURSE[COURSE.length - 1].id) {
-    html += `<p>🎓 这是当前课程路线的最后一章。全部学完后，<a href="#/">回首页做「项目实战」收尾</a>。</p>`;
+    html += `<p>🎓 这是当前课程路线的最后一章。全部学完后，<a href="#/learn">回学习中心做「项目实战」收尾</a>。</p>`;
   }
   $app.innerHTML = html;
   bindRunners($app);
@@ -410,7 +411,8 @@ function viewPlayground() {
 }
 
 /* ---------- 视图 6：报错博物馆（按课程分层分组，覆盖每一节） ---------- */
-function viewErrors() {
+function viewErrors(errorId) {
+  if(errorId && !ERRORS.some(error=>error.id===errorId))return viewMissing();
   const groups = [];
   ERRORS.forEach((er) => {
     const layerId = er.sec.split(".")[0];
@@ -428,7 +430,7 @@ function viewErrors() {
       const done = g.items.filter((er) => Progress.isErrorDone(er.id)).length;
       return `<h2 class="cs-group">${g.title}（${done}/${g.items.length}）</h2>` +
         g.items.map((er) => `
-    <div class="card" data-eid="${er.id}">
+    <div class="card" data-eid="${er.id}" id="error-${er.id}" tabindex="-1">
       <h3><span class="badge">§${er.sec}</span> ${er.title} ${Progress.isErrorDone(er.id) ? "✅" : ""}</h3>
       <pre></pre>
       ${er.options.map((op, oi) => `<button class="option" data-oi="${oi}">${op}</button>`).join("")}
@@ -645,84 +647,33 @@ function qaLocalAnswer(q) {
 }
 
 function viewQA() {
-  const s = QA.llmSettings();
-  const esc1 = (v) => String(v || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  const aiOn = s.enabled && s.key;
-  $app.innerHTML = `
-    <h1>💬 学习问答</h1>
-    <p class="muted">知识库 = 本站 ${CHEATSHEET_ALL.length} 个速查与库专题 + ${COURSE.reduce((n,l)=>n+l.sections.length,0)} 个课程小节（源自《Python 语法完全指南》）。
-      当前模式：${aiOn ? "<b>🤖 大模型增强</b>（检索站内资料作上下文）" : "<b>⚡ 本地检索</b>（页面加载后无需外部接口）"}
-      ｜ <button id="qa-toggle-settings" aria-expanded="false">⚙️ 接入大模型</button></p>
-    <div class="card qa-settings" id="qa-settings" style="display:none">
-      <h3>⚙️ 接入大模型（可选）</h3>
-      <p class="muted">填入任意 <b>OpenAI 兼容接口</b>即可升级为 AI 回答：检索到的站内资料会作为上下文一起发给模型（RAG）。
-        密钥只保存在你自己浏览器的 localStorage，请求由浏览器直连服务商，本站没有服务器中转。
-        服务商需允许浏览器跨域调用；调用失败会自动回退本地回答。</p>
-      <p><label>接口地址 <input id="qa-set-base" type="text" value="${esc1(s.base)}" style="width:58%"></label></p>
-      <p><label>模型　　<input id="qa-set-model" type="text" value="${esc1(s.model)}"></label></p>
-      <p><label>API Key <input id="qa-set-key" type="password" value="${esc1(s.key)}" style="width:58%"></label></p>
-      <p><label><input id="qa-set-enabled" type="checkbox" ${s.enabled ? "checked" : ""}> 启用大模型增强</label>
-        　<button id="qa-set-save" class="run-btn">保存</button> <span id="qa-set-msg" class="muted"></span></p>
-    </div>
-    <div class="qa-log" id="qa-log" role="log" aria-live="polite"></div>
-    <div class="qa-chips">
-      ${["round(2.5) 为什么是 2？", "is 和 == 有什么区别？", "列表和元组的区别", "怎么读取文件？", "什么是装饰器？", "怎么安装第三方库？"].map((c) => `<button class="qa-chip">${c}</button>`).join("")}
-    </div>
-    <div class="qa-input-row">
-      <label class="sr-only" for="qa-input">你的 Python 学习问题</label><input id="qa-input" type="text" placeholder="输入 Python 问题，回车发送…" autocomplete="off">
-      <button id="qa-send" class="run-btn">发送</button>
-    </div>`;
-
-  const log = $app.querySelector("#qa-log");
-  const input = $app.querySelector("#qa-input");
-  const pushMsg = (role, html) => {
-    log.insertAdjacentHTML("beforeend",
-      role === "user" ? `<div class="qa-msg user"><span class="qa-bubble">${html}</span></div>` : `<div class="qa-msg ai">${html}</div>`);
-    if (role === "ai") bindRunners(log.lastElementChild);
-    log.lastElementChild.scrollIntoView({ block: "nearest" });
-  };
-  const send = async (qRaw) => {
-    const q = (qRaw || "").trim();
-    if (!q) return;
-    input.value = "";
-    pushMsg("user", esc1(q));
-    const cur = QA.llmSettings();
-    const hits = QA.retrieve(q, 3);
-    if (cur.enabled && cur.key) {
-      pushMsg("ai", `<span class="muted">🤖 思考中…</span>`);
-      const thinking = log.lastElementChild;
-      try {
-        const text = await QA.askLLM(q, hits);
-        const src = hits.filter((h) => h.score >= QA.MAYBE)
-          .map((h) => `<a href="${h.entry.url}">${h.entry.title}</a>`).join(" ｜ ");
-        thinking.innerHTML = QA.renderMd(text) + (src ? `<p class="muted">📚 依据资料：${src}</p>` : "");
-      } catch (e) {
-        thinking.innerHTML = `<p class="muted">⚠️ 大模型调用失败（${esc1(e && e.message || e)}），已回退本地回答：</p>` + qaLocalAnswer(q);
-      }
-      bindRunners(thinking);
-    } else {
-      pushMsg("ai", qaLocalAnswer(q));
-    }
-  };
-  $app.querySelector("#qa-send").addEventListener("click", () => send(input.value));
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) send(input.value); });
-  $app.querySelectorAll(".qa-chip").forEach((b) => b.addEventListener("click", () => send(b.textContent)));
-  $app.querySelector("#qa-toggle-settings").addEventListener("click", () => {
-    const p = $app.querySelector("#qa-settings");
-    p.style.display = p.style.display === "none" ? "" : "none";
-    document.getElementById("qa-toggle-settings").setAttribute("aria-expanded", p.style.display !== "none");
+  const s=QA.llmSettings();
+  $app.innerHTML=`<h1>个人接口设置</h1><p><a href="#/">返回智能搜索</a></p>
+    <p class="muted">这是可选的个人设置。普通访客可以直接使用站内搜索；站长连接公开 AI 服务后，访客无需填写密钥。</p>
+    <div class="card qa-settings" id="qa-settings"><h2>使用自己的模型接口</h2>
+    <p class="muted">此处的设置只保存在当前浏览器。启用后，你的问题和相关站内资料由浏览器直接发送给所选服务商，需服务商支持跨域请求。</p>
+    <p><button id="qa-set-preset" type="button">填入 DeepSeek 预设</button></p>
+    <p><label>接口地址 <input id="qa-set-base" type="url" value="${escapeHTML(s.base)}" placeholder="https://api.deepseek.com/v1"></label></p>
+    <p><label>模型名称 <input id="qa-set-model" value="${escapeHTML(s.model)}"></label></p>
+    <p><label>API Key <input id="qa-set-key" type="password" autocomplete="off" value="${escapeHTML(s.key)}"></label></p>
+    <p><label><input id="qa-set-enabled" type="checkbox" ${s.enabled?'checked':''}> 使用此个人接口进行 AI 补充</label></p>
+    <button id="qa-set-save" class="run-btn">保存设置</button> <button id="qa-set-clear">清除个人接口</button>
+    <p id="qa-set-msg" role="status" aria-live="polite"></p></div>`;
+  $app.querySelector('#qa-set-preset').addEventListener('click',()=>{
+    $app.querySelector('#qa-set-base').value='https://api.deepseek.com/v1';
+    $app.querySelector('#qa-set-model').value='deepseek-chat';$app.querySelector('#qa-set-key').focus();
   });
-  $app.querySelector("#qa-set-save").addEventListener("click", () => {
-    const saved = QA.saveLlm({
-      enabled: $app.querySelector("#qa-set-enabled").checked,
-      base: $app.querySelector("#qa-set-base").value.trim() || "https://api.openai.com/v1",
-      model: $app.querySelector("#qa-set-model").value.trim() || "gpt-4o-mini",
-      key: $app.querySelector("#qa-set-key").value.trim(),
-    });
-    if (saved) viewQA();
-    else document.getElementById("qa-set-msg").textContent = "保存失败：浏览器存储不可用。请保留设置后重试。";
+  $app.querySelector('#qa-set-save').addEventListener('click',()=>{
+    const settings={enabled:$app.querySelector('#qa-set-enabled').checked,base:$app.querySelector('#qa-set-base').value.trim(),model:$app.querySelector('#qa-set-model').value.trim(),key:$app.querySelector('#qa-set-key').value.trim()};
+    const message=$app.querySelector('#qa-set-msg');
+    try{if(new URL(settings.base).protocol!=='https:')throw Error();}catch{message.textContent='请输入有效的 HTTPS 接口地址。';return;}
+    if(settings.enabled&&(!settings.key||!settings.model)){message.textContent='启用个人接口需要模型名称和 API Key。';return;}
+    message.textContent=QA.saveLlm(settings)?'已保存，返回智能搜索即可使用。':'此浏览器无法保存设置，请检查存储权限。';
   });
-  input.focus();
+  $app.querySelector('#qa-set-clear').addEventListener('click',()=>{
+    if(QA.saveLlm({enabled:false,base:'https://api.deepseek.com/v1',model:'deepseek-chat',key:''})){viewQA();$app.querySelector('#qa-set-msg').textContent='个人接口设置已清除。';}
+    else $app.querySelector('#qa-set-msg').textContent='无法清除设置，请检查浏览器存储权限。';
+  });
 }
 
 /* ---------- 路由 ---------- */
@@ -733,13 +684,14 @@ function render() {
   const arg = parts[2];
   window.scrollTo(0, 0);
   if (location.hash === "#main-content") { document.getElementById("main-content").focus(); return; }
+  SearchUI.dispose();
   const mode = Mode.get();
   document.querySelectorAll(".nav-link").forEach((a) => {
     const dm = a.dataset.mode || "all";
     a.style.display = dm === "all" || dm === mode ? "" : "none";
     a.classList.toggle(
       "active",
-      a.dataset.page === (page || (mode === "cheat" ? "cheatsheet" : "home"))
+      a.dataset.page === (page === "learn" ? "home" : !page || page === "qa" ? "qa" : page)
     );
     if (a.classList.contains("active")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
@@ -748,17 +700,19 @@ function render() {
   else if (page === "exercise") viewExercise(+(arg || 1));
   else if (page === "project") viewProject(+arg);
   else if (page === "playground") viewPlayground();
-  else if (page === "errors") viewErrors();
+  else if (page === "errors") viewErrors(arg ? +arg : undefined);
   else if (page === "me") viewMe();
-  else if (page === "qa") viewQA();
+  else if (!page || page === "qa") SearchUI.mount($app);
+  else if (page === "learn") viewHome();
+  else if (page === "ai-settings") viewQA();
   else if (page === "cheatsheet") { if (arg) viewCheatTopic(arg); else viewCheatsheet(); }
   else if (page) viewMissing();
-  else if (mode === "cheat") viewCheatsheet();
-  else viewHome();
+  if(page && !["qa","ai-settings"].includes(page))$app.insertAdjacentHTML("afterbegin",SearchUI.returnLink());
   $app.insertAdjacentHTML("beforeend", metaFooterHTML());
   document.title = ($app.querySelector("h1,h2")?.textContent || "首页") + " · Python 新手学堂";
   $app.querySelectorAll("h1").forEach(h => h.setAttribute("tabindex", "-1"));
   if (page === "course" && parts[3]) document.getElementById("section-" + parts[3])?.focus({preventScroll:true});
+  else if (page === "errors" && arg) { const target=document.getElementById("error-"+arg);target?.focus({preventScroll:true});target?.scrollIntoView({block:"start"}); }
   else if (page !== "qa") $app.querySelector("h1")?.focus({preventScroll:true});
   storageNotice();
 }

@@ -21,34 +21,34 @@
 Files: `index.html`, `js/search-core.js`, `tests/search.test.cjs`; remove superseded supplemental data scripts.
 Interface: `SearchCore.create({course,topics,exercises,errors}).search(question)` returns `{sources,related,exercises,confidence}` with canonical IDs/URLs. `resolve(ids)` only returns known source documents.
 
-- [ ] Write/run failing retrieval tests covering return/print, mutable defaults, decorators, traceback, unrelated queries and no answer spoilers.
-- [ ] Integrate main content exactly, implement weighted concept-aware retrieval and canonical reference resolution.
-- [ ] Run retrieval/content tests; commit integrated content and search core.
+- [x] Write/run failing retrieval tests covering return/print, mutable defaults, decorators, traceback, unrelated queries and no answer spoilers.
+- [x] Integrate main content exactly, implement weighted concept-aware retrieval and canonical reference resolution.
+- [x] Run retrieval/content tests; commit integrated content and search core.
 
 ### Task 2: Server AI adapter
 
 Files: `server/answer.cjs`, `server/index.cjs`, `tests/answer.test.cjs`, `docs/ai-deployment.md`, `.env.example`.
 Interface: POST `/api/answer` accepts `{question}`; returns `{answer,supplement,sourceIds}`. Server retrieves canonical context and validates cited IDs. Upstream credentials are environment-only.
 
-- [ ] Write/run failing tests: source validation, supplement-only answer, missing configuration, upstream failure, payload size, timeout.
-- [ ] Implement bounded request/response sizes, timeout, CORS allowlist, rate limit and environment configuration with no client secret.
-- [ ] Verify the real HTTP handler against a local test provider; document deployment and honest connection status.
+- [x] Write/run failing tests: source validation, supplement-only answer, missing configuration, upstream failure, payload size, timeout.
+- [x] Implement bounded request/response sizes, timeout, CORS allowlist, rate limit and environment configuration with no client secret.
+- [x] Verify the real HTTP handler against a local test provider; document deployment and honest connection status.
 
 ### Task 3: Homepage and learning-center additions
 
 Files: `js/search.js`, `js/site-config.js`, `js/app.js`, `css/search.css`, `index.html`, `tests/search-ui.test.cjs`.
 Interfaces: `SearchUI.mount(root)` / `SearchUI.dispose()`; session result persisted without credentials. `SITE_CONFIG.answerEndpoint` selects public backend.
 
-- [ ] Write/run failing UI tests for homepage, categories, return navigation, storage failure, cancellation, model failure and registration placeholder.
-- [ ] Implement responsive search, deterministic recommendations, separate sources, labelled supplement, state restore and return links. Keep advanced existing personal provider settings available separately.
-- [ ] Add accessible teal loading treatment for initial and search requests, reduced motion, and learning-center disabled registration placeholder.
-- [ ] Run UI tests; commit feature.
+- [x] Write/run failing UI tests for homepage, categories, return navigation, storage failure, cancellation, model failure and registration placeholder.
+- [x] Implement responsive search, deterministic recommendations, separate sources, labelled supplement, state restore and return links. Keep advanced existing personal provider settings available separately.
+- [x] Add accessible teal loading treatment for initial and search requests, reduced motion, and learning-center disabled registration placeholder.
+- [x] Run UI tests; commit feature.
 
 ### Task 4: Complete validation and GitHub update
 
 Files: `browser-tests/search.spec.cjs`, adapted existing tests, offline manifest, verification report, PR description.
 
-- [ ] Real-browser search→knowledge→exercise→return loop, restart restore, loading/cancel/fallback/offline, mobile and zoom checks.
-- [ ] Run unit/runtime/example/project/offline/browser checks, compare original content with main, validate external links.
-- [ ] Obtain a fresh whole-branch code review; fix material findings and rerun relevant checks.
+- [x] Real-browser search→knowledge→exercise→return loop, restart restore, loading/cancel/fallback/offline, mobile and zoom checks.
+- [x] Run unit/runtime/example/project/offline/browser checks, compare original content with main, validate external links.
+- [x] Obtain a fresh whole-branch code review; fix material findings and rerun relevant checks.
 - [ ] Regenerate manifest, commit and push the existing review branch, update PR with tested features and remaining live-AI deployment requirements.

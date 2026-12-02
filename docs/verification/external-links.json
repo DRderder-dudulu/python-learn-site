@@ -1,50 +1,12 @@
 [
   {
-    "url": "https://docs.python.org/zh-cn/3.14/library/pathlib.html",
-    "pages": [
-      "#/",
-      "#/course/8",
-      "#/course/20",
-      "#/cheatsheet/8_2",
-      "#/cheatsheet/20_1"
-    ]
-  },
-  {
-    "url": "https://docs.python.org/zh-cn/3.14/library/csv.html",
-    "pages": [
-      "#/"
-    ]
-  },
-  {
-    "url": "https://openpyxl.readthedocs.io/",
-    "pages": [
-      "#/"
-    ]
-  },
-  {
-    "url": "https://requests.readthedocs.io/",
-    "pages": [
-      "#/"
-    ]
-  },
-  {
-    "url": "https://typer.tiangolo.com/",
-    "pages": [
-      "#/"
-    ]
-  },
-  {
-    "url": "https://fastapi.tiangolo.com/zh/",
-    "pages": [
-      "#/"
-    ]
-  },
-  {
     "url": "https://docs.python.org/zh-cn/3/",
     "pages": [
       "#/",
+      "#/learn",
       "#/errors",
       "#/qa",
+      "#/ai-settings",
       "#/me",
       "#/exercises",
       "#/cheatsheet",
@@ -191,6 +153,46 @@
       "#/project/4",
       "#/project/5",
       "#/project/6"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/pathlib.html",
+    "pages": [
+      "#/learn",
+      "#/course/8",
+      "#/course/20",
+      "#/cheatsheet/8_2",
+      "#/cheatsheet/20_1"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/zh-cn/3.14/library/csv.html",
+    "pages": [
+      "#/learn"
+    ]
+  },
+  {
+    "url": "https://openpyxl.readthedocs.io/",
+    "pages": [
+      "#/learn"
+    ]
+  },
+  {
+    "url": "https://requests.readthedocs.io/",
+    "pages": [
+      "#/learn"
+    ]
+  },
+  {
+    "url": "https://typer.tiangolo.com/",
+    "pages": [
+      "#/learn"
+    ]
+  },
+  {
+    "url": "https://fastapi.tiangolo.com/zh/",
+    "pages": [
+      "#/learn"
     ]
   },
   {

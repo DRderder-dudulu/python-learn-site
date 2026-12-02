@@ -1,71 +1,15 @@
 {
-  "checked_at": "2026-12-01T03:25:44.352417+00:00",
+  "checked_at": "2026-12-02T17:25:34.563635+00:00",
   "total": 93,
   "results": [
-    {
-      "url": "https://docs.python.org/zh-cn/3.14/library/pathlib.html",
-      "pages": [
-        "#/",
-        "#/course/8",
-        "#/course/20",
-        "#/cheatsheet/8_2",
-        "#/cheatsheet/20_1"
-      ],
-      "status": 200,
-      "final_url": "https://docs.python.org/zh-cn/3.14/library/pathlib.html",
-      "outcome": "ok"
-    },
-    {
-      "url": "https://docs.python.org/zh-cn/3.14/library/csv.html",
-      "pages": [
-        "#/"
-      ],
-      "status": 200,
-      "final_url": "https://docs.python.org/zh-cn/3.14/library/csv.html",
-      "outcome": "ok"
-    },
-    {
-      "url": "https://openpyxl.readthedocs.io/",
-      "pages": [
-        "#/"
-      ],
-      "status": 200,
-      "final_url": "https://openpyxl.readthedocs.io/en/stable/",
-      "outcome": "ok"
-    },
-    {
-      "url": "https://requests.readthedocs.io/",
-      "pages": [
-        "#/"
-      ],
-      "status": 200,
-      "final_url": "https://requests.readthedocs.io/en/latest/",
-      "outcome": "ok"
-    },
-    {
-      "url": "https://typer.tiangolo.com/",
-      "pages": [
-        "#/"
-      ],
-      "status": 200,
-      "final_url": "https://typer.tiangolo.com/",
-      "outcome": "ok"
-    },
-    {
-      "url": "https://fastapi.tiangolo.com/zh/",
-      "pages": [
-        "#/"
-      ],
-      "status": 200,
-      "final_url": "https://fastapi.tiangolo.com/zh/",
-      "outcome": "ok"
-    },
     {
       "url": "https://docs.python.org/zh-cn/3/",
       "pages": [
         "#/",
+        "#/learn",
         "#/errors",
         "#/qa",
+        "#/ai-settings",
         "#/me",
         "#/exercises",
         "#/cheatsheet",
@@ -218,6 +162,64 @@
       "outcome": "ok"
     },
     {
+      "url": "https://docs.python.org/zh-cn/3.14/library/pathlib.html",
+      "pages": [
+        "#/learn",
+        "#/course/8",
+        "#/course/20",
+        "#/cheatsheet/8_2",
+        "#/cheatsheet/20_1"
+      ],
+      "status": 200,
+      "final_url": "https://docs.python.org/zh-cn/3.14/library/pathlib.html",
+      "outcome": "ok"
+    },
+    {
+      "url": "https://docs.python.org/zh-cn/3.14/library/csv.html",
+      "pages": [
+        "#/learn"
+      ],
+      "status": 200,
+      "final_url": "https://docs.python.org/zh-cn/3.14/library/csv.html",
+      "outcome": "ok"
+    },
+    {
+      "url": "https://openpyxl.readthedocs.io/",
+      "pages": [
+        "#/learn"
+      ],
+      "status": 200,
+      "final_url": "https://openpyxl.readthedocs.io/en/stable/",
+      "outcome": "ok"
+    },
+    {
+      "url": "https://requests.readthedocs.io/",
+      "pages": [
+        "#/learn"
+      ],
+      "status": 200,
+      "final_url": "https://requests.readthedocs.io/en/latest/",
+      "outcome": "ok"
+    },
+    {
+      "url": "https://typer.tiangolo.com/",
+      "pages": [
+        "#/learn"
+      ],
+      "status": 200,
+      "final_url": "https://typer.tiangolo.com/",
+      "outcome": "ok"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/zh/",
+      "pages": [
+        "#/learn"
+      ],
+      "status": 200,
+      "final_url": "https://fastapi.tiangolo.com/zh/",
+      "outcome": "ok"
+    },
+    {
       "url": "https://pypi.org/",
       "pages": [
         "#/cheatsheet"
@@ -232,10 +234,9 @@
         "#/course/1",
         "#/cheatsheet/1_1"
       ],
-      "outcome": "ok",
-      "error": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)>",
       "status": 200,
-      "final_url": "https://docs.python.org/zh-cn/3.14/tutorial/introduction.html"
+      "final_url": "https://docs.python.org/zh-cn/3.14/tutorial/introduction.html",
+      "outcome": "ok"
     },
     {
       "url": "https://docs.python.org/zh-cn/3.14/reference/lexical_analysis.html#identifiers",

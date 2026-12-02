@@ -37,7 +37,7 @@ test('judge infrastructure failures restore the button without marking an answer
   assert.equal(w.eval('Progress.exerciseState(1)'), 'todo'); dom.window.close();
 });
 test('continue learning links to the first unfinished section and supports section deep links', () => {
-  const { dom, w, doc, go } = page();
+  const { dom, w, doc, go } = page('#/learn');
   w.eval('Progress.markSection("1-1.1")'); w.render();
   assert.equal(doc.querySelector('.layer-card .go-btn').getAttribute('href'), '#/course/1/1.2');
   go('#/course/1/1.2'); assert.ok(doc.getElementById('section-1.2'));
@@ -82,7 +82,7 @@ test('projects have a real learning page and persistent acceptance checklist', (
   assert.equal(doc.querySelector('.project-check input').checked, true); dom.window.close();
 });
 test('storage denial leaves navigation usable and shows a backup warning', () => {
-  const { dom, w, doc } = page('#/', w => {
+  const { dom, w, doc } = page('#/learn', w => {
     w.Storage.prototype.setItem = () => { throw new Error('denied'); };
   });
   w.eval('Progress.markSection("1-1.1")');

@@ -10,7 +10,7 @@ async function ready(page){await expect(page.locator('#network-status')).toConta
 async function noOverflow(page){const result=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth}));expect(result.scroll,JSON.stringify(result)).toBeLessThanOrEqual(result.width+1);}
 
 test('desktop: course → example/steps → quiz → wrong answer → correction → progress',async({page})=>{
- const errors=[];page.on('pageerror',error=>errors.push(error.message));await navigate(page,'#/');
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));await navigate(page,'#/learn');
  await page.locator('.layer-card .go-btn').first().click();await expect(page.locator('h1')).toContainText('第一层');
  const first=page.locator('.runcode').first();await first.locator('.run-btn').click();await expect(first.locator('.output')).toContainText('5',{timeout:60000});
  await first.locator('.step-btn').click();await expect(first.locator('.output')).toContainText('>>>');await expect(first.locator('.step-btn')).toBeEnabled();
@@ -18,7 +18,7 @@ test('desktop: course → example/steps → quiz → wrong answer → correction
  await page.locator('a[href="#/exercises/1"]').click();await page.locator('a.go-btn[href="#/exercise/1"]').click();await page.locator('#judge-btn').click();await expect(page.locator('#judge-out')).toContainText('错题本');
  await page.locator('#hint-btn').click();await expect(page.locator('#hints')).toContainText('提示 1');await page.locator('#sol-btn').click();await expect(page.locator('#solution')).toBeVisible();
  await edit(page,GOOD);await page.locator('#judge-btn').click();await expect(page.locator('#judge-out')).toContainText('全部用例通过');
- await page.locator('.nav-link[data-page="me"]').click();await expect(page.locator('#app')).toContainText('习题通过：1 / 53');await expect(page.locator('#app')).toContainText('错题本是空的');
+ await page.locator('.nav-link[data-page="me"]').click();await expect(page.locator('#app')).toContainText('习题通过：1 / 67');await expect(page.locator('#app')).toContainText('错题本是空的');
  expect(errors).toEqual([]);await page.screenshot({path:'test-results/desktop-progress.png',fullPage:true});
 });
 
@@ -34,8 +34,8 @@ test('editor, playground stop/retry, project downloads and local Q&A use real UI
 
 for(const width of [320,360,390,768,844])test(`mobile layout and touch at ${width}px`,async({browser})=>{
  const context=await browser.newContext({viewport:{width,height:width>=768?390:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});const page=await context.newPage();
- try{for(const route of ['#/','#/course/1','#/exercise/1','#/cheatsheet','#/cheatsheet/1_9','#/me','#/qa','#/errors','#/project/2']){await navigate(page,route);await noOverflow(page);}
- await navigate(page,'#/');for(const control of await page.locator('.nav-link:visible,.mode-btn').all()){const box=await control.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);}
+ try{for(const route of ['#/','#/learn','#/ai-settings','#/course/1','#/exercise/1','#/cheatsheet','#/cheatsheet/1_9','#/me','#/qa','#/errors','#/project/2']){await navigate(page,route);await noOverflow(page);}
+ await navigate(page,'#/learn');for(const control of await page.locator('.nav-link:visible,.mode-btn').all()){const box=await control.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);}
  await page.locator('.layer-card .go-btn').first().tap();await expect(page.locator('h1')).toContainText('第一层');await page.locator('.sec-done-btn').first().tap();await expect(page.locator('.sec-done-btn').first()).toContainText('已学会');
  await page.locator('.nav-link[data-page="exercises"]').tap();await page.locator('a.go-btn[href="#/exercise/1"]').tap();await edit(page,GOOD);await page.locator('#judge-btn').tap();await expect(page.locator('#judge-out')).toContainText('全部用例通过',{timeout:60000});
  if(width===390)await page.screenshot({path:'test-results/mobile-exercise.png',fullPage:true});
@@ -45,7 +45,7 @@ for(const width of [320,360,390,768,844])test(`mobile layout and touch at ${widt
 test('native Chromium page zoom at 200% and 400% preserves layout and controls',async()=>{
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'python-site-zoom-'));const context=await chromium.launchPersistentContext(profile,{headless:true,channel:'chromium',viewport:{width:1280,height:800}});
  try{const settings=await context.newPage(),page=await context.newPage();await settings.goto('chrome://settings/appearance');
- for(const scale of [2,4]){await settings.locator('#zoomLevel').selectOption(String(scale));for(const route of ['#/','#/course/1','#/exercise/1','#/me','#/cheatsheet']){await navigate(page,route);await expect.poll(()=>page.evaluate(()=>devicePixelRatio)).toBe(scale);expect(await page.evaluate(()=>innerWidth)).toBe(1280/scale);await noOverflow(page);}}
+ for(const scale of [2,4]){await settings.locator('#zoomLevel').selectOption(String(scale));for(const route of ['#/','#/learn','#/ai-settings','#/course/1','#/exercise/1','#/me','#/cheatsheet']){await navigate(page,route);await expect.poll(()=>page.evaluate(()=>devicePixelRatio)).toBe(scale);expect(await page.evaluate(()=>innerWidth)).toBe(1280/scale);await noOverflow(page);if(route==='#/'){await page.locator('#qa-input').fill('return 和 print 的区别');await page.locator('#qa-send').click();await expect(page.locator('#search-exercises a[href="#/exercise/1"]')).toBeVisible();await noOverflow(page);}}}
  await navigate(page,'#/exercise/1');await edit(page,GOOD);await page.locator('#judge-btn').click();await expect(page.locator('#judge-out')).toContainText('全部用例通过',{timeout:60000});await page.bringToFront();await page.locator('#judge-out').scrollIntoViewIfNeeded();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));const capture=await (await context.newCDPSession(page)).send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false});fs.writeFileSync('test-results/zoom-400.png',Buffer.from(capture.data,'base64'));console.log('Zoom screenshot bytes',Buffer.from(capture.data,'base64').length);
  }finally{await context.close();removeFixture(profile,'python-site-zoom-');}
 });
@@ -93,7 +93,7 @@ test('all 93 course examples complete through the actual browser Run buttons',as
  test.setTimeout(180000);
  for(const chapter of curriculum.course){await navigate(page,'#/course/'+chapter.id);await expect(page.locator('h1')).toContainText(chapter.title);for(const section of chapter.sections){const box=page.locator('[id="section-'+section.id+'"] .runcode');await box.locator('.run-btn').click();await expect(box.locator('.run-btn')).toBeEnabled({timeout:60000});await expect(box.locator('.output'),section.id).not.toHaveClass(/\berr\b/);}}
 });
-test('all 53 reference submissions pass through the actual browser editor and judge',async({page})=>{
+test('all 67 reference submissions pass through the actual browser editor and judge',async({page})=>{
  test.setTimeout(180000);
  for(const exercise of curriculum.exercises){await navigate(page,'#/exercise/'+exercise.id);await expect(page.locator('h1')).toContainText(exercise.title);await edit(page,exercise.solution);await page.locator('#judge-btn').click();await expect(page.locator('#judge-out'),exercise.title).toContainText('全部用例通过',{timeout:60000});}
 });
@@ -111,9 +111,9 @@ test('a downloaded upgrade switches consistently and existing tabs can restart P
  for(const file of files){const target=path.join(folder,file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(path.join(source,file),target);}
  const server=createServer(folder,files);await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+server.address().port+'/python-learn-site/';const context=await browser.newContext();
  try{const old=await context.newPage();await old.goto(base+'#/playground');await ready(old);await edit(old,'print(11)');await old.locator('#pg-whole').click();await expect(old.locator('#repl-history .output').last()).toHaveText('11');
- for(const file of ['index.html','js/app.js','js/pyrunner.js','js/pyworker.js','offline-manifest.js']){const target=path.join(folder,file);fs.writeFileSync(target,fs.readFileSync(target,'utf8').replaceAll('?v=2.5','?v=2.6').replace('release: "v2.5"','release: "v2.6"').replace(/self.OFFLINE_VERSION="[^"\n]+"/,'self.OFFLINE_VERSION="upgrade-test"'));}
+ for(const file of ['index.html','js/app.js','js/pyrunner.js','js/pyworker.js','offline-manifest.js']){const target=path.join(folder,file);fs.writeFileSync(target,fs.readFileSync(target,'utf8').replaceAll('?v=2.7','?v=99.0').replace('release: "v2.7"','release: "v99.0"').replace(/self.OFFLINE_VERSION="[^"\n]+"/,'self.OFFLINE_VERSION="upgrade-test"'));}
  await old.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});await expect(old.locator('#update-notice')).toBeVisible({timeout:60000});
- const updated=await context.newPage();await updated.goto(base+'#/playground');await expect(updated.locator('.site-meta')).toContainText('v2.5');await expect(updated.locator('#apply-update')).toBeVisible();await updated.locator('#apply-update').click();await expect(updated.locator('.site-meta')).toContainText('v2.6');await ready(updated);
+ const updated=await context.newPage();await updated.goto(base+'#/playground');await expect(updated.locator('.site-meta')).toContainText('v2.7');await expect(updated.locator('#apply-update')).toBeVisible();await updated.locator('#apply-update').click();await expect(updated.locator('.site-meta')).toContainText('v99.0');await ready(updated);
  await context.setOffline(true);const cdp=await context.newCDPSession(old);await cdp.send('Network.clearBrowserCache');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
  await edit(old,'while True:\n    pass');await old.locator('#pg-whole').click();await old.locator('#pg-stop').click();await expect(old.locator('#pg-whole')).toBeEnabled();await edit(old,'print(22)');await old.locator('#pg-whole').click();await expect(old.locator('#repl-history .output').last()).toHaveText('22',{timeout:60000});
  await edit(updated,'print(33)');await updated.locator('#pg-whole').click();await expect(updated.locator('#repl-history .output').last()).toHaveText('33',{timeout:60000});
