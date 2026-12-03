@@ -145,6 +145,12 @@ pre.cm-s-material-darker { background: var(--code-bg); }
 .fb-reply { background: var(--primary-bg); color: var(--primary-deep); border-left: 4px solid var(--primary); border-radius: 8px; padding: 8px 12px; margin: 8px 0 0; }
 .adm-qa-row { margin: 4px 0; border-bottom: 1px dashed var(--border); padding-bottom: 4px; }
 .adm-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* 更新提示：横幅更醒目 + 404 页更新引导 */
+.upd-banner { border-left: 5px solid var(--primary); background: var(--primary-bg); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.upd-banner[hidden] { display: none; }
+.upd-banner p { margin: 0; flex: 1; min-width: 220px; }
+.upd-hint { border-left: 4px solid var(--accent, #d97706); background: var(--card); }
 .CodeMirror-linenumber { color: #5B716B; }
 
 /* 速查目录：大层折叠，点击展开小层 */

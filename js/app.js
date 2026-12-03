@@ -2,7 +2,30 @@
 const $app = document.getElementById("app");
 
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function viewMissing() { $app.innerHTML = '<h1>找不到这个页面</h1><p>内容不存在或链接已失效。</p><a href="#/">返回首页</a> ｜ <a href="#/cheatsheet">查找知识点</a>'; }
+function viewMissing() {
+  $app.innerHTML = `<h1>找不到这个页面</h1>
+    <p>内容不存在或链接已失效。</p>
+    <div class="card upd-hint"><p><b>刚听说有新功能？</b>你的浏览器可能还在用离线旧版本。<button id="vm-update" class="chip-btn">检查更新</button> <span id="vm-update-msg" class="muted"></span></p></div>
+    <a href="#/">返回首页</a> ｜ <a href="#/cheatsheet">查找知识点</a>`;
+  const btn = $app.querySelector("#vm-update"), msg = $app.querySelector("#vm-update-msg");
+  if (btn) btn.addEventListener("click", async () => {
+    btn.disabled = true; msg.textContent = "正在检查…";
+    try {
+      if (!("serviceWorker" in navigator)) { msg.textContent = "当前环境不支持离线缓存，直接刷新即可。"; return; }
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) { msg.textContent = "尚未启用离线缓存，直接刷新即可。"; return; }
+      await reg.update();
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        const notice = document.getElementById("update-notice");
+        if (notice) { notice.hidden = false; notice.scrollIntoView({ block: "start" }); }
+        msg.textContent = "发现新版本！请点页面顶部的「应用更新」。";
+      } else {
+        msg.textContent = "已是最新版本。若页面仍不对，请关闭本站的全部标签页后重新打开。";
+      }
+    } catch (e) { msg.textContent = "检查失败：" + (e && e.message || e); }
+    finally { btn.disabled = false; }
+  });
+}
 function storageNotice() {
   const notice = document.getElementById("storage-notice");
   if (notice) { notice.textContent = Progress.storageStatus(); notice.hidden = !notice.textContent; }
@@ -51,7 +74,7 @@ function renderModeSwitch() {
 
 /* ---------- 站点统一元信息：每页页脚自动展示 ---------- */
 const SITE_META = {
-  release: "v3.0",
+  release: "v3.0.1",
   versions: "Python 3.8—3.14",
   checked: "2026-12",
   doc: "https://docs.python.org/zh-cn/3/",
@@ -954,7 +977,16 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(registration => {
     const showUpdate = () => {
       const notice = document.getElementById("update-notice");
-      if (notice && registration.waiting && navigator.serviceWorker.controller) notice.hidden = false;
+      if (!(notice && registration.waiting && navigator.serviceWorker.controller)) return;
+      notice.hidden = false;
+      /* 版本号对比：带时间戳的请求不命中 SW 缓存，可拿到线上最新 app.js */
+      const label = notice.querySelector(".upd-ver");
+      if (label && !label.textContent) {
+        fetch("js/app.js?u=" + Date.now()).then((r) => r.text()).then((t) => {
+          const m = t.match(/release:\s*"v([\d.]+)"/);
+          if (m) label.textContent = "（v" + (SITE_META.release || "").replace(/^v/, "") + " → v" + m[1] + "）";
+        }).catch(() => {});
+      }
     };
     const apply = document.getElementById("apply-update");
     if (apply) apply.onclick = () => {
