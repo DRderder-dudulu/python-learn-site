@@ -6,8 +6,8 @@
 <title>Python 新手学堂</title>
 <link rel="stylesheet" href="libs/codemirror/codemirror.css">
 <link rel="stylesheet" href="libs/codemirror/material-darker.css">
-<link rel="stylesheet" href="css/style.css?v=2.7">
-<link rel="stylesheet" href="css/search.css?v=2.7">
+<link rel="stylesheet" href="css/style.css?v=3.0">
+<link rel="stylesheet" href="css/search.css?v=3.0">
 </head>
 <body>
 <noscript>本站需要启用 JavaScript 才能显示课程和运行代码。</noscript>
@@ -21,6 +21,7 @@
   <a class="nav-link" data-page="playground" data-mode="all" href="#/playground">运行场</a>
   <a class="nav-link" data-page="errors" data-mode="learn" href="#/errors">报错博物馆</a>
   <a class="nav-link" data-page="qa" data-mode="all" href="#/">智能搜索</a>
+  <a class="nav-link" data-page="feedback" data-mode="all" href="#/feedback">意见箱</a>
   <a class="nav-link" data-page="me" data-mode="learn" href="#/me">我的进度</a>
   <span id="mode-switch"></span>
 </nav>
@@ -40,57 +41,58 @@ setTimeout(function () {
 <script defer src="libs/codemirror/codemirror.js"></script>
 <script defer src="libs/codemirror/python.js"></script>
 <script defer src="libs/codemirror/runmode.js"></script>
-<script defer src="js/data-course.js?v=2.7"></script>
-<script defer src="js/course-01.js?v=2.7"></script>
-<script defer src="js/course-02.js?v=2.7"></script>
-<script defer src="js/course-03.js?v=2.7"></script>
-<script defer src="js/course-04.js?v=2.7"></script>
-<script defer src="js/course-05.js?v=2.7"></script>
-<script defer src="js/course-06.js?v=2.7"></script>
-<script defer src="js/course-07.js?v=2.7"></script>
-<script defer src="js/course-08.js?v=2.7"></script>
-<script defer src="js/course-09.js?v=2.7"></script>
-<script defer src="js/course-11.js?v=2.7"></script>
-<script defer src="js/course-12.js?v=2.7"></script>
-<script defer src="js/course-13.js?v=2.7"></script>
-<script defer src="js/course-14.js?v=2.7"></script>
-<script defer src="js/course-18.js?v=2.7"></script>
-<script defer src="js/course-19.js?v=2.7"></script>
-<script defer src="js/course-20.js?v=2.7"></script>
-<script defer src="js/data-course-sort.js?v=2.7"></script>
-<script defer src="js/data-exercises.js?v=2.7"></script>
-<script defer src="js/data-errors.js?v=2.7"></script>
-<script defer src="js/data-projects.js?v=2.7"></script>
-<script defer src="js/data-cheatsheet-adv.js?v=2.7"></script>
-<script defer src="js/cheat-01.js?v=2.7"></script>
-<script defer src="js/cheat-02.js?v=2.7"></script>
-<script defer src="js/cheat-03.js?v=2.7"></script>
-<script defer src="js/cheat-04.js?v=2.7"></script>
-<script defer src="js/cheat-05.js?v=2.7"></script>
-<script defer src="js/cheat-06.js?v=2.7"></script>
-<script defer src="js/cheat-07.js?v=2.7"></script>
-<script defer src="js/cheat-08.js?v=2.7"></script>
-<script defer src="js/cheat-09.js?v=2.7"></script>
-<script defer src="js/cheat-10.js?v=2.7"></script>
-<script defer src="js/cheat-11.js?v=2.7"></script>
-<script defer src="js/cheat-12.js?v=2.7"></script>
-<script defer src="js/cheat-13.js?v=2.7"></script>
-<script defer src="js/cheat-14.js?v=2.7"></script>
-<script defer src="js/cheat-15.js?v=2.7"></script>
-<script defer src="js/cheat-16.js?v=2.7"></script>
-<script defer src="js/cheat-17.js?v=2.7"></script>
-<script defer src="js/cheat-18.js?v=2.7"></script>
-<script defer src="js/cheat-19.js?v=2.7"></script>
-<script defer src="js/cheat-20.js?v=2.7"></script>
-<script defer src="js/cheat-90.js?v=2.7"></script>
-<script defer src="js/data-libraries.js?v=2.7"></script>
-<script defer src="js/data-cheatsheet.js?v=2.7"></script>
-<script defer src="js/pyrunner.js?v=2.7"></script>
-<script defer src="js/progress.js?v=2.7"></script>
-<script defer src="js/qa.js?v=2.7"></script>
-<script defer src="js/site-config.js?v=2.7"></script>
-<script defer src="js/search-core.js?v=2.7"></script>
-<script defer src="js/search.js?v=2.7"></script>
-<script defer src="js/app.js?v=2.7"></script>
+<script defer src="js/data-course.js?v=3.0"></script>
+<script defer src="js/course-01.js?v=3.0"></script>
+<script defer src="js/course-02.js?v=3.0"></script>
+<script defer src="js/course-03.js?v=3.0"></script>
+<script defer src="js/course-04.js?v=3.0"></script>
+<script defer src="js/course-05.js?v=3.0"></script>
+<script defer src="js/course-06.js?v=3.0"></script>
+<script defer src="js/course-07.js?v=3.0"></script>
+<script defer src="js/course-08.js?v=3.0"></script>
+<script defer src="js/course-09.js?v=3.0"></script>
+<script defer src="js/course-11.js?v=3.0"></script>
+<script defer src="js/course-12.js?v=3.0"></script>
+<script defer src="js/course-13.js?v=3.0"></script>
+<script defer src="js/course-14.js?v=3.0"></script>
+<script defer src="js/course-18.js?v=3.0"></script>
+<script defer src="js/course-19.js?v=3.0"></script>
+<script defer src="js/course-20.js?v=3.0"></script>
+<script defer src="js/data-course-sort.js?v=3.0"></script>
+<script defer src="js/data-exercises.js?v=3.0"></script>
+<script defer src="js/data-errors.js?v=3.0"></script>
+<script defer src="js/data-projects.js?v=3.0"></script>
+<script defer src="js/data-cheatsheet-adv.js?v=3.0"></script>
+<script defer src="js/cheat-01.js?v=3.0"></script>
+<script defer src="js/cheat-02.js?v=3.0"></script>
+<script defer src="js/cheat-03.js?v=3.0"></script>
+<script defer src="js/cheat-04.js?v=3.0"></script>
+<script defer src="js/cheat-05.js?v=3.0"></script>
+<script defer src="js/cheat-06.js?v=3.0"></script>
+<script defer src="js/cheat-07.js?v=3.0"></script>
+<script defer src="js/cheat-08.js?v=3.0"></script>
+<script defer src="js/cheat-09.js?v=3.0"></script>
+<script defer src="js/cheat-10.js?v=3.0"></script>
+<script defer src="js/cheat-11.js?v=3.0"></script>
+<script defer src="js/cheat-12.js?v=3.0"></script>
+<script defer src="js/cheat-13.js?v=3.0"></script>
+<script defer src="js/cheat-14.js?v=3.0"></script>
+<script defer src="js/cheat-15.js?v=3.0"></script>
+<script defer src="js/cheat-16.js?v=3.0"></script>
+<script defer src="js/cheat-17.js?v=3.0"></script>
+<script defer src="js/cheat-18.js?v=3.0"></script>
+<script defer src="js/cheat-19.js?v=3.0"></script>
+<script defer src="js/cheat-20.js?v=3.0"></script>
+<script defer src="js/cheat-90.js?v=3.0"></script>
+<script defer src="js/data-libraries.js?v=3.0"></script>
+<script defer src="js/data-cheatsheet.js?v=3.0"></script>
+<script defer src="js/pyrunner.js?v=3.0"></script>
+<script defer src="js/progress.js?v=3.0"></script>
+<script defer src="js/backend.js?v=3.0"></script>
+<script defer src="js/qa.js?v=3.0"></script>
+<script defer src="js/site-config.js?v=3.0"></script>
+<script defer src="js/search-core.js?v=3.0"></script>
+<script defer src="js/search.js?v=3.0"></script>
+<script defer src="js/app.js?v=3.0"></script>
 </body>
 </html>

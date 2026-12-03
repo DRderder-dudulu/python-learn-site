@@ -140,6 +140,11 @@ th { background: var(--muted); }
 pre.cm-s-material-darker { background: var(--code-bg); }
 /* 注释提亮：material-darker 默认 #546E7A 在深青底上对比不足，改为浅灰绿并加粗可读性 */
 .cm-s-material-darker .cm-comment { color: #9BC4A8; font-style: normal; }
+
+/* 意见箱回复与管理端 */
+.fb-reply { background: var(--primary-bg); color: var(--primary-deep); border-left: 4px solid var(--primary); border-radius: 8px; padding: 8px 12px; margin: 8px 0 0; }
+.adm-qa-row { margin: 4px 0; border-bottom: 1px dashed var(--border); padding-bottom: 4px; }
+.adm-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
 .CodeMirror-linenumber { color: #5B716B; }
 
 /* 速查目录：大层折叠，点击展开小层 */

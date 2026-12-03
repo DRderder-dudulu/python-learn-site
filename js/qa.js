@@ -136,6 +136,25 @@ const QA = (() => {
 
   function buildIndex() {
     const entries = [];
+    /* 云知识库条目（后端 kb_items，管理端维护；未配置后端时为空数组） */
+    KB.forEach((it) => {
+      const tags = (it.tags || []).join(" ");
+      entries.push({
+        kind: "kb",
+        id: it.id,
+        title: it.title,
+        url: null,
+        desc: "云知识库" + (it.cat ? " · " + it.cat : ""),
+        body: it.body + " " + tags,
+        code: "",
+        html: "",
+        points: null,
+        titleL: norm(it.title),
+        descL: norm("云知识库 " + (it.cat || "")),
+        bodyL: norm(it.body + " " + tags),
+        codeL: "",
+      });
+    });
     CHEATSHEET_ALL.forEach((t) => {
       entries.push({
         kind: "cheat",
@@ -196,6 +215,13 @@ const QA = (() => {
     const qq = norm(q).replace(STOP_PHRASE, "").replace(/[\s?？!！,，。.、~…"“”'‘’:：;；()（）【】[\]「」]/g, "");
     if (qq.length >= 4 && (d.titleL.includes(qq) || d.bodyL.includes(qq))) s += 8;
     return s;
+  }
+
+  /* 云知识库：管理端维护的条目并入检索索引（调用后下次检索生效） */
+  let KB = [];
+  function mergeKb(items) {
+    KB = Array.isArray(items) ? items : [];
+    INDEX = null; /* 索引作废，下次 retrieve 时重建 */
   }
 
   /* 返回 [{entry, score}]，按分降序取前 k；调用方用阈值档判断把握 */
@@ -291,5 +317,5 @@ const QA = (() => {
     if(typeof content!=="string"||content.length>24000)throw Error("回答格式异常");
     return JSON.parse(content);
   }
-  return { directAnswer, retrieve, tokenize, CONFIDENT, MAYBE, llmSettings, saveLlm, askLLM, askStructured, renderMd };
+  return { directAnswer, retrieve, tokenize, CONFIDENT, MAYBE, mergeKb, llmSettings, saveLlm, askLLM, askStructured, renderMd };
 })();

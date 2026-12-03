@@ -51,7 +51,7 @@ function renderModeSwitch() {
 
 /* ---------- 站点统一元信息：每页页脚自动展示 ---------- */
 const SITE_META = {
-  release: "v2.7",
+  release: "v3.0",
   versions: "Python 3.8—3.14",
   checked: "2026-12",
   doc: "https://docs.python.org/zh-cn/3/",
@@ -676,6 +676,214 @@ function viewQA() {
   });
 }
 
+/* ---------- 视图：意见箱与管理端（Supabase 后端；BACKEND 未配置时自动降级） ---------- */
+const escT = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmtT = (s) => new Date(s).toLocaleString("zh-CN");
+
+function viewFeedback() {
+  if (!BACKEND.ready()) {
+    $app.innerHTML = `<h1>📮 意见箱</h1><p class="muted">留言功能暂未开放（后端未配置）。</p>`;
+    return;
+  }
+  $app.innerHTML = `
+    <h1>📮 意见箱</h1>
+    <p class="muted">留言公开可见，站长会在管理端回复。同一 IP 10 秒内只能投一条，最长 1000 字。｜ <a href="#/admin">🔐 管理入口</a></p>
+    <div class="card">
+      <textarea id="fb-text" rows="3" style="width:100%" placeholder="学习体验、发现的问题、建议…"></textarea>
+      <p><button id="fb-send" class="run-btn">提交</button> <span id="fb-msg" class="muted"></span></p>
+    </div>
+    <div id="fb-list" class="grid"><p class="muted">加载中…</p></div>`;
+  const msgEl = $app.querySelector("#fb-msg");
+  const loadList = () => {
+    BACKEND.fbList().then((rows) => {
+      const box = $app.querySelector("#fb-list");
+      if (!rows || !rows.length) { box.innerHTML = `<p class="muted">还没有留言，来抢沙发。</p>`; return; }
+      box.innerHTML = rows.map((r) => `<div class="card">
+        <p>${escT(r.text).replace(/\n/g, "<br>")}</p>
+        ${r.reply ? `<p class="fb-reply"><b>站长回复：</b>${escT(r.reply)}</p>` : ""}
+        <p class="muted">${fmtT(r.created_at)}</p>
+      </div>`).join("");
+    }).catch(() => { $app.querySelector("#fb-list").innerHTML = `<p class="muted">加载失败，稍后刷新试试。</p>`; });
+  };
+  loadList();
+  $app.querySelector("#fb-send").addEventListener("click", async () => {
+    const t = $app.querySelector("#fb-text").value.trim();
+    if (!t) { msgEl.textContent = "先写点什么。"; return; }
+    const last = +(localStorage.getItem("pyx.fb.last") || 0);
+    if (Date.now() - last < 5000) { msgEl.textContent = "太快了，喝口水再来（5 秒冷却）。"; return; }
+    msgEl.textContent = "提交中…";
+    try {
+      await BACKEND.fbSubmit(t);
+      localStorage.setItem("pyx.fb.last", String(Date.now()));
+      $app.querySelector("#fb-text").value = "";
+      msgEl.textContent = "✅ 已收到，谢谢！";
+      loadList();
+    } catch (e) {
+      msgEl.textContent = String(e && e.message || e).includes("rate_limited") ? "⏳ 投得太勤了，10 秒后再试。" : "提交失败，稍后再试。";
+    }
+  });
+}
+
+function viewAdmin() {
+  if (!BACKEND.ready()) {
+    $app.innerHTML = `<h1>🔐 管理端</h1><p class="muted">后端未配置。</p>`;
+    return;
+  }
+  const pass = BACKEND.getPass();
+  if (!pass) {
+    $app.innerHTML = `<h1>🔐 管理端</h1>
+      <div class="card" style="max-width:420px">
+        <p class="muted">输入管理密码（区分大小写；只存本次会话，关标签页即退出）。</p>
+        <p><input id="adm-pass" type="password" placeholder="管理密码" style="width:70%"> <button id="adm-login" class="run-btn">进入</button></p>
+        <p id="adm-msg" class="muted"></p>
+      </div>`;
+    const go = async () => {
+      const p = $app.querySelector("#adm-pass").value;
+      if (!p) return;
+      $app.querySelector("#adm-msg").textContent = "验证中…";
+      try {
+        const { status, data } = await BACKEND.admin("verify", {}, p);
+        if (data.ok) { BACKEND.setPass(p); viewAdmin(); }
+        else $app.querySelector("#adm-msg").textContent = status === 401 ? "❌ 密码不对。" : "⚠️ " + escT(data.error || ("HTTP " + status));
+      } catch (e) { $app.querySelector("#adm-msg").textContent = "无法连接服务器：" + escT(e && e.message || e); }
+    };
+    $app.querySelector("#adm-login").addEventListener("click", go);
+    $app.querySelector("#adm-pass").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+    return;
+  }
+  $app.innerHTML = `
+    <h1>🔐 管理端 <span class="muted">｜ <a href="javascript:void 0" id="adm-logout">退出</a></span></h1>
+    <p class="adm-tabs">
+      <button class="qa-chip" data-tab="fb">💬 留言</button>
+      <button class="qa-chip" data-tab="qa">❓ 提问记录</button>
+      <button class="qa-chip" data-tab="kb">📚 知识库</button>
+      <button class="qa-chip" data-tab="llm">⚙️ LLM 配置</button>
+    </p>
+    <div id="adm-body"><p class="muted">加载中…</p></div>`;
+  const body = $app.querySelector("#adm-body");
+  const call = (action, extra) => BACKEND.admin(action, extra, BACKEND.getPass()).then(({ status, data }) => {
+    if (status === 401) { BACKEND.setPass(""); viewAdmin(); throw new Error("unauthorized"); }
+    if (!data.ok) throw new Error(data.error || ("HTTP " + status));
+    return data;
+  });
+  $app.querySelector("#adm-logout").addEventListener("click", () => { BACKEND.setPass(""); viewAdmin(); });
+  const tabs = { fb: renderAdmFb, qa: renderAdmQa, kb: renderAdmKb, llm: renderAdmLlm };
+  $app.querySelectorAll(".adm-tabs button").forEach((b) =>
+    b.addEventListener("click", () => tabs[b.dataset.tab](body, call).catch((e) => { body.innerHTML = `<p class="muted">加载失败：${escT(e.message)}</p>`; })));
+  renderAdmFb(body, call).catch((e) => { body.innerHTML = `<p class="muted">加载失败：${escT(e.message)}</p>`; });
+}
+
+async function renderAdmFb(body, call) {
+  body.innerHTML = `<p class="muted">加载中…</p>`;
+  const { rows } = await call("fb_all");
+  body.innerHTML = rows && rows.length ? rows.map((r) => `<div class="card">
+    <p>${escT(r.text).replace(/\n/g, "<br>")}</p>
+    ${r.reply ? `<p class="fb-reply"><b>已回复：</b>${escT(r.reply)}</p>` : ""}
+    <p class="muted">#${r.id} · ${fmtT(r.created_at)} · ${escT((r.device || "").slice(0, 40))}</p>
+    <p><input type="text" id="fb-rp-${r.id}" placeholder="回复内容（清空后保存 = 删除回复）" style="width:55%" value="${escT(r.reply || "")}">
+    <button class="run-btn" data-rp="${r.id}">存回复</button>
+    <button class="chip-btn" data-del="${r.id}">删除</button></p>
+  </div>`).join("") : `<p class="muted">暂无留言。</p>`;
+  body.querySelectorAll("[data-rp]").forEach((b) => b.addEventListener("click", async () => {
+    const id = +b.dataset.rp;
+    await call("fb_reply", { id, text: body.querySelector("#fb-rp-" + id).value });
+    renderAdmFb(body, call);
+  }));
+  body.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
+    if (!confirm("删除这条留言？")) return;
+    await call("fb_delete", { id: +b.dataset.del });
+    renderAdmFb(body, call);
+  }));
+}
+
+async function renderAdmQa(body, call) {
+  body.innerHTML = `<p class="muted">加载中…</p>`;
+  const { rows } = await call("qa_recent");
+  body.innerHTML = rows && rows.length
+    ? `<p class="muted">最近 ${rows.length} 条提问（local=本地回答 / llm=AI 回答 / refuse=未识别）：</p>` +
+      rows.map((r) => `<p class="adm-qa-row"><span class="muted">${fmtT(r.created_at)}</span> <b>${r.source}</b>　${escT(r.question)}</p>`).join("")
+    : `<p class="muted">暂无记录。</p>`;
+}
+
+async function renderAdmKb(body, call) {
+  body.innerHTML = `<p class="muted">加载中…</p>`;
+  const items = await BACKEND.kbList().catch(() => null);
+  body.innerHTML = `
+    <div class="card">
+      <h3>新增 / 编辑知识条目</h3>
+      <input type="hidden" id="kb-id">
+      <p><input id="kb-title" type="text" placeholder="标题（如：pip 换国内源）" style="width:36%">
+         <input id="kb-cat" type="text" placeholder="分类（如：环境）" style="width:18%">
+         <select id="kb-kind"><option value="fact">fact 事实</option><option value="note" selected>note 笔记</option><option value="opinion">opinion 观点</option><option value="boundary">boundary 边界</option></select></p>
+      <p><input id="kb-tags" type="text" placeholder="标签，空格分隔（如：pip 镜像 安装）" style="width:60%"></p>
+      <p><textarea id="kb-body" rows="4" style="width:100%" placeholder="内容（并入问答检索与大模型上下文，≤2000 字）"></textarea></p>
+      <p><button id="kb-save" class="run-btn">保存条目</button> <span id="kb-msg" class="muted"></span></p>
+    </div>
+    ${(items || []).map((it) => `<div class="card">
+      <p><b>${escT(it.title)}</b> <span class="muted">${escT(it.cat || "")} · ${it.kind} · ${(it.tags || []).join(" ")}</span></p>
+      <p class="muted">${escT(it.body.slice(0, 120))}${it.body.length > 120 ? "…" : ""}</p>
+      <p><button class="chip-btn" data-edit="${it.id}">编辑</button> <button class="chip-btn" data-del="${it.id}">删除</button></p>
+    </div>`).join("") || `<p class="muted">暂无条目。</p>`}`;
+  const msg = body.querySelector("#kb-msg");
+  body.querySelector("#kb-save").addEventListener("click", async () => {
+    const item = {
+      id: body.querySelector("#kb-id").value || undefined,
+      title: body.querySelector("#kb-title").value,
+      cat: body.querySelector("#kb-cat").value,
+      kind: body.querySelector("#kb-kind").value,
+      tags: body.querySelector("#kb-tags").value.split(/\s+/).filter(Boolean),
+      body: body.querySelector("#kb-body").value,
+    };
+    if (!item.title.trim() || !item.body.trim()) { msg.textContent = "标题和内容都要填。"; return; }
+    await call("kb_upsert", { item });
+    msg.textContent = "✅ 已保存（问答页下次打开即生效）";
+    renderAdmKb(body, call);
+  });
+  body.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => {
+    const it = (items || []).find((x) => x.id === b.dataset.edit);
+    if (!it) return;
+    body.querySelector("#kb-id").value = it.id;
+    body.querySelector("#kb-title").value = it.title;
+    body.querySelector("#kb-cat").value = it.cat || "";
+    body.querySelector("#kb-kind").value = it.kind || "note";
+    body.querySelector("#kb-tags").value = (it.tags || []).join(" ");
+    body.querySelector("#kb-body").value = it.body;
+    window.scrollTo(0, 0);
+  }));
+  body.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
+    if (!confirm("删除这条知识条目？")) return;
+    await call("kb_delete", { id: b.dataset.del });
+    renderAdmKb(body, call);
+  }));
+}
+
+async function renderAdmLlm(body, call) {
+  body.innerHTML = `<p class="muted">加载中…</p>`;
+  const { config } = await call("config_get");
+  body.innerHTML = `<div class="card" style="max-width:560px">
+    <h3>⚙️ 站内 AI 配置</h3>
+    <p class="muted">key 存后端数据库、只有后端函数能读——浏览器和代码库都接触不到。改完即时生效（智能搜索的 AI 补充接入在下一版启用，配置先行）。</p>
+    <p><label><input id="llm-enabled" type="checkbox" ${config.llm_enabled ? "checked" : ""}> 启用站内 AI（访客免 key 使用）</label></p>
+    <p><label>接口地址 <input id="llm-base" type="text" value="${escT(config.llm_base)}" style="width:70%"></label></p>
+    <p><label>模型　　<input id="llm-model" type="text" value="${escT(config.llm_model)}"></label>
+       <span class="muted">deepseek-chat 日常；deepseek-reasoner 推理</span></p>
+    <p><label>API Key <input id="llm-key" type="password" placeholder="${config.llm_key_set ? "已设置（" + escT(config.llm_key_tail) + "），留空保持不变" : "未设置"}" style="width:70%"></label></p>
+    <p><label>限流　　每 IP 每小时 <input id="llm-perhour" type="text" value="${escT(config.llm_per_hour)}" style="width:70px"> 次</label></p>
+    <p><button id="llm-save" class="run-btn">保存配置</button> <span id="llm-msg" class="muted"></span></p>
+  </div>`;
+  body.querySelector("#llm-save").addEventListener("click", async () => {
+    const r = await call("config_set", {
+      enabled: body.querySelector("#llm-enabled").checked,
+      model: body.querySelector("#llm-model").value,
+      base: body.querySelector("#llm-base").value,
+      key: body.querySelector("#llm-key").value,
+      per_hour: body.querySelector("#llm-perhour").value,
+    });
+    body.querySelector("#llm-msg").textContent = "✅ 已保存（" + (r.written || []).join("、") + "）";
+    body.querySelector("#llm-key").value = "";
+  });
+}
+
 /* ---------- 路由 ---------- */
 function render() {
   renderModeSwitch();
@@ -702,6 +910,8 @@ function render() {
   else if (page === "playground") viewPlayground();
   else if (page === "errors") viewErrors(arg ? +arg : undefined);
   else if (page === "me") viewMe();
+  else if (page === "feedback") viewFeedback();
+  else if (page === "admin") viewAdmin();
   else if (!page || page === "qa") SearchUI.mount($app);
   else if (page === "learn") viewHome();
   else if (page === "ai-settings") viewQA();
