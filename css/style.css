@@ -153,6 +153,69 @@ pre.cm-s-material-darker { background: var(--code-bg); }
 .upd-hint { border-left: 4px solid var(--accent, #d97706); background: var(--card); }
 .CodeMirror-linenumber { color: #5B716B; }
 
+/* 时钟与专注 · 悬浮模块（SVG 七段数码管，样式借鉴 imsyy/home · MIT） */
+#pyx-clock-widget { position: fixed; right: 18px; bottom: 18px; z-index: 60; }
+#pyx-clock-widget, #pyx-clock-widget * { box-sizing: border-box; }
+/* 折叠态：小号数码管时钟卡片 */
+.cw-mini { background: rgba(255,255,255,.55); border: 1px solid rgba(225,233,230,.85); border-radius: var(--radius); box-shadow: var(--shadow); padding: 8px 12px; cursor: pointer; transition: box-shadow .2s, border-color .2s, background .2s; backdrop-filter: blur(10px) saturate(1.3); -webkit-backdrop-filter: blur(10px) saturate(1.3); }
+.cw-mini:hover { box-shadow: 0 8px 24px rgba(28,43,41,.12); border-color: var(--primary); background: rgba(255,255,255,.78); }
+.cw-mini:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.cw-mini-clock { display: flex; justify-content: center; align-items: center; gap: 1px; }
+.cw-mini-clock svg { height: 30px; width: auto; display: block; }
+.cw-mini.active-timer { background: rgba(227,243,240,.72); border-color: var(--primary); }
+/* 展开态：完整工具面板 */
+.cw-full { width: 324px; max-height: min(76vh, 660px); overflow-y: auto; background: rgba(255,255,255,.82); border: 1px solid rgba(225,233,230,.9); border-radius: var(--radius); box-shadow: 0 12px 40px rgba(28,43,41,.16); padding: 12px 14px 14px; backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .cw-mini, .cw-full { background: var(--card); }
+  .cw-mini.active-timer { background: var(--primary-bg); }
+}
+.cw-full-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14.5px; color: var(--fg-strong); margin-bottom: 4px; }
+.cw-full-head button { border: none; background: none; font-size: 20px; line-height: 1; padding: 4px 8px; min-height: auto; min-width: auto; color: var(--muted-fg); border-radius: 8px; }
+.cw-full-head button:hover { background: var(--muted); color: var(--fg-strong); }
+.clk-date { text-align: center; font-size: 13.5px; letter-spacing: 1px; color: var(--fg-strong); font-weight: 500; }
+.clk-time { margin: 8px 0 10px; display: flex; justify-content: center; align-items: center; gap: 2px; }
+.clk-time svg { height: 46px; width: auto; display: block; }
+.sd polygon { fill: var(--fg-strong); opacity: .08; transition: opacity .18s linear; }
+.sd polygon.on { opacity: 1; }
+.sc circle { fill: var(--primary); }
+.tmr-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.tmr-tabs button { flex: 1; min-width: 0; padding: 6px 4px; font-size: 13px; }
+.tmr-tabs button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.tmr-stage { text-align: center; font-size: 13.5px; color: var(--muted-fg); margin: 8px 0 2px; }
+.tmr-stage b { color: var(--primary-deep); }
+.tmr-big { display: flex; justify-content: center; align-items: center; gap: 2px; margin: 6px 0 10px; }
+.tmr-big svg { height: 58px; width: auto; display: block; }
+.tmr-controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 6px; }
+.tmr-controls button { padding: 6px 12px; font-size: 13px; }
+.tmr-settings { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--muted-fg); margin-top: 6px; }
+.tmr-settings input[type="number"] { width: 56px; padding: 3px 6px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; text-align: center; }
+.tmr-settings .cd-preset { padding: 4px 8px; font-size: 12px; min-height: auto; }
+.tmr-settings .cd-preset.active { background: var(--primary-bg); border-color: var(--primary); color: var(--primary-deep); }
+.tmr-laps { max-width: 220px; margin: 8px auto 0; padding-left: 24px; color: var(--muted-fg); font-family: var(--font-mono); font-size: 13px; }
+.tmr-laps li:first-child { color: var(--fg-strong); font-weight: 600; }
+.tmr-flash { animation: tmrFlash .5s ease 6; }
+@keyframes tmrFlash { 50% { background: var(--accent-bg); } }
+@media (max-width: 640px) {
+  #pyx-clock-widget { right: 10px; bottom: 10px; left: 10px; }
+  .cw-mini { width: fit-content; margin-left: auto; }
+  .cw-mini-clock svg { height: 24px; }
+  .cw-full { width: auto; max-height: 66vh; }
+}
+
+/* 时钟 widget：拖拽移动 + 隐藏唤回 */
+.cw-mini { touch-action: none; }
+.cw-full { touch-action: none; }
+.cw-full-head { cursor: grab; }
+#pyx-clock-widget.cw-dragging { cursor: grabbing; }
+#pyx-clock-widget.cw-dragging .cw-mini,
+#pyx-clock-widget.cw-dragging .cw-full,
+#pyx-clock-widget.cw-dragging .cw-mini:hover { transition: none; }
+.cw-head-btns { display: flex; gap: 2px; }
+#pyx-clock-handle { position: fixed; right: 10px; bottom: 10px; z-index: 60; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; min-width: auto; min-height: auto; padding: 0; border-radius: 50%; border: 1px solid rgba(8,125,115,.45); background: rgba(227,243,240,.72); cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: background .2s, transform .2s; }
+#pyx-clock-handle::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--primary-deep); }
+#pyx-clock-handle:hover { background: var(--primary); transform: scale(1.2); }
+#pyx-clock-handle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
 /* 速查目录：大层折叠，点击展开小层 */
 details.cs-group { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; box-shadow: var(--shadow); }
 details.cs-group > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 14px 18px; font-family: var(--font-disp); font-weight: 600; font-size: 16px; color: var(--fg-strong); user-select: none; }
