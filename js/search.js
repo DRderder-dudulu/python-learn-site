@@ -87,7 +87,7 @@ const SearchUI=(()=>{
    <form id="search-form" class="card search-composer"><label for="qa-input">你的 Python 问题</label><textarea id="qa-input" rows="3" maxlength="4000" placeholder="例如：return 和 print 有什么区别？给我一道练习" aria-describedby="search-help" spellcheck="false">${esc(state.draft)}</textarea><div class="search-actions"><span id="search-help" class="muted">Enter 搜索 · Shift + Enter 换行</span><button id="search-cancel" type="button" hidden>停止生成</button><button id="qa-send" class="run-btn" type="submit">开始搜索</button></div>
    <div id="search-status" class="search-status" role="status" aria-live="polite"></div></form>
    <div class="search-examples" aria-label="试试这些问题">${['return 和 print 有什么区别？','列表和元组的区别','TypeError: can only concatenate str (not int) to str','找几道装饰器练习'].map(q=>`<button type="button" class="qa-chip">${esc(q)}</button>`).join('')}</div>
-   <p class="search-entry-links"><a href="#/learn">按路线进入学习中心</a><a href="#/cheatsheet">浏览知识速查</a></p></section>
+   <p class="search-entry-links"><a class="entry-btn entry-primary" href="#/learn">按路线进入学习中心<span class="entry-arrow" aria-hidden="true">→</span></a><a class="entry-btn entry-ghost" href="#/cheatsheet">浏览知识速查<span class="entry-arrow" aria-hidden="true">→</span></a></p></section>
    <div id="qa-log"></div><div class="search-preferences"><p id="search-persistence" class="muted"></p><button id="search-clear" type="button">清除搜索记录</button><a href="#/ai-settings">个人接口设置（可选）</a></div>`;
   host.querySelector('#search-form').addEventListener('submit',e=>{e.preventDefault();submit(host.querySelector('#qa-input').value);});
   const input=host.querySelector('#qa-input');

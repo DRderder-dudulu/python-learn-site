@@ -303,12 +303,12 @@
     return null;
   }
 
-  /* 确定性尺寸：mini 实测（隐藏时兜底 140×46）；面板 CSS 固定宽 324，高实测或兜底 */
+  /* 确定性尺寸：mini 实测（隐藏时兜底 420×138）；面板 CSS 固定宽 324，高实测或兜底 */
   function currentSize() {
     var full = root.querySelector("#cw-full");
     if (full && !full.hidden) return { w: 324, h: full.offsetHeight || 480 };
     var mini = root.querySelector("#cw-mini");
-    return { w: (mini && mini.offsetWidth) || 140, h: (mini && mini.offsetHeight) || 46 };
+    return { w: (mini && mini.offsetWidth) || 420, h: (mini && mini.offsetHeight) || 138 };
   }
 
   /* x/y = 卡片左上角相对视口的坐标；null 时交回 CSS 默认（右下角） */

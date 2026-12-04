@@ -74,11 +74,18 @@ function renderModeSwitch() {
 
 /* ---------- 站点统一元信息：每页页脚自动展示 ---------- */
 const SITE_META = {
-  release: "v3.1",
+  release: "v3.2",
   versions: "Python 3.8—3.14",
   checked: "2026-12",
   doc: "https://docs.python.org/zh-cn/3/",
 };
+/* 官方文档外链：统一渲染成胶囊卡片（替换裸 URL） */
+function docChipHTML(url, label, small) {
+  let host = "";
+  try { host = new URL(url).hostname.replace(/^www\./, ""); } catch (e) {}
+  const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+  return `<a class="doc-chip${small ? " doc-chip-sm" : ""}" href="${url}" target="_blank" rel="noopener">${icon}<span>${label || "官方文档"}</span>${host && !small ? `<span class="doc-chip-host">${host}</span>` : ""}<span class="doc-chip-arrow" aria-hidden="true">↗</span></a>`;
+}
 function metaFooterHTML() {
   return `<footer class="site-meta">站点版本：${SITE_META.release} ｜ 适用版本：${SITE_META.versions} ｜ 最后核对：${SITE_META.checked} ｜ 语言规则以 <a href="${SITE_META.doc}" target="_blank" rel="noopener">Python 官方文档</a> 为准</footer>`;
 }
@@ -195,7 +202,7 @@ function viewHome() {
       <p><b>面向中文初学者的 Python 3.8—3.14 学习与速查网站。</b>示例代码均经本地 Python 实际运行验证。</p>
       <p class="muted">课程含 ${COURSE.length} 章、${COURSE.reduce((n,l)=>n+l.sections.length,0)} 小节，覆盖入门、面向对象、装饰器、异步与工程基础。示例在浏览器独立环境中运行，可停止；进度与草稿保存在本机浏览器，可在「我的进度」导出备份。</p>
     </div>
-    <section id="account-placeholder" class="card account-placeholder" aria-labelledby="account-heading"><div><h2 id="account-heading">学习账号 · 即将开放</h2><p class="muted">注册开放后，可通过账号管理学习记录。当前进度和草稿继续保存在此浏览器，可在「我的进度」导出备份。</p></div><button type="button" disabled aria-describedby="account-heading">注册 / 登录 · 即将开放</button></section>
+    <section id="account-card" class="card account-card" aria-labelledby="account-heading"></section>
     <h2>学习路线</h2><p class="muted">零基础先学第 1—6、8 层；再学习面向对象与进阶课程。编号沿用指南，第 10、15—17 层目前仅提供速查专题。</p>
     ${cards}
     <div class="card"><a href="#/cheatsheet">查看完整知识速查 →</a><p class="muted">课程与速查各有侧重；每章入口列出前置知识。</p></div>
@@ -210,12 +217,12 @@ function viewCourse(id, sectionId) {
   const nav = `<div class="chapter-nav">${index > 0 ? `<a href="#/course/${COURSE[index-1].id}">← 上一章</a>` : ""}<a href="#/learn">学习路线</a>${index < COURSE.length-1 ? `<a href="#/course/${COURSE[index+1].id}">下一章 →</a>` : ""}</div>`;
   let html = `<h1>${layer.title}</h1>
     <p class="muted">目标：${layer.goal} ｜ 前置：${layer.prereq} ｜ 约 ${layer.minutes} 分钟</p>`;
-  html += nav + `<details class="card course-toc" open><summary>本章目录</summary><ol>${layer.sections.map(sec => `<li><a href="#/course/${layer.id}/${sec.id}">§${sec.id} ${sec.title}</a></li>`).join("")}</ol></details><p class="muted">浏览器内运行 Python 3.12；文件保存在临时虚拟文件系统。顶层 asyncio.run 入口自动适配已有事件循环；input() 和本机文件请在本地环境使用。</p>`;
+  html += nav + `<details class="card course-toc" open><summary>本章目录</summary><ol>${layer.sections.map(sec => `<li><a class="toc-item" href="#/course/${layer.id}/${sec.id}"><span class="toc-id">§${sec.id}</span><span class="toc-title">${sec.title}</span><span class="toc-arrow" aria-hidden="true">→</span></a></li>`).join("")}</ol></details><p class="muted">浏览器内运行 Python 3.12；文件保存在临时虚拟文件系统。顶层 asyncio.run 入口自动适配已有事件循环；input() 和本机文件请在本地环境使用。</p>`;
   layer.sections.forEach((sec) => {
     const done = Progress.isSectionDone(layer.id + "-" + sec.id);
     html += `<div class="card course-section" id="section-${sec.id}" tabindex="-1">
       <h3>§${sec.id} ${sec.title} ${done ? '<span class="sec-check">✅</span>' : ""}</h3>
-      <p class="muted">${sec.ver ? `适用版本：${sec.ver} ｜ ` : ""}<a href="${sec.doc}" target="_blank" rel="noopener">官方文档 ↗</a> ｜ 对应指南 §${sec.id}</p>
+      <p class="muted">${sec.ver ? `适用版本：${sec.ver} ｜ ` : ""}${docChipHTML(sec.doc, "官方文档", true)} ｜ 对应指南 §${sec.id}</p>
       ${(sec.what || sec.use) ? `<div class="use-box">${sec.what ? `<p>📘 <b>是什么：</b>${sec.what}</p>` : ""}${sec.use ? `<p>💡 <b>什么时候用：</b>${sec.use}</p>` : ""}</div>` : ""}
       <ul>${sec.points.map((p) => `<li>${p}</li>`).join("")}</ul>
       ${codeBlockHTML(sec.code)}
@@ -497,7 +504,7 @@ function projectsHTML() {
         <li>适用场景：${p.scene}</li>
         <li>入门门槛：${p.level}</li>
         <li>维护状态：${p.maintenance}</li>
-        <li>官方文档：<a href="${p.doc}" target="_blank" rel="noopener">${p.doc}</a></li>
+        <li class="lib-doc">${docChipHTML(p.doc, "官方文档")}</li>
       </ul>
       <span class="badge">${p.unlock}</span> <span class="badge">涉及：${p.skills}</span><p><a class="go-btn" href="#/project/${p.id}">开始项目 →</a></p>
     </div>`).join("");
@@ -630,7 +637,7 @@ function viewCheatTopic(id) {
   const next = CHEATSHEET_ALL[idx + 1];
   $app.innerHTML = `
     <h1>${t.title}</h1>
-    <p class="muted"><a href="#/cheatsheet">← 返回速查目录</a>${t.doc ? ` ｜ <a href="${t.doc}" target="_blank" rel="noopener">官方文档 ↗</a>` : ""}</p>
+    <p class="muted"><a href="#/cheatsheet">← 返回速查目录</a>${t.doc ? ` ｜ ${docChipHTML(t.doc, "官方文档", true)}` : ""}</p>
     <div class="card">${t.html}</div>
     ${t.code ? `<div class="card"><h3>示例（可运行 / 逐条运行）</h3>${codeBlockHTML(t.code)}</div>` : ""}
     <p>
@@ -907,6 +914,94 @@ async function renderAdmLlm(body, call) {
   });
 }
 
+/* ---------- 学习账号卡（学习中心页，邮箱验证码登录 + 云同步状态） ---------- */
+let __acctSubscribed = false;
+function syncStatusText(st) {
+  if (st && st.state === "syncing") return "☁️ " + (st.message || "正在同步…");
+  if (st && st.state === "fail") return "⚠️ " + (st.message || "同步失败，有改动时会自动重试");
+  const at = SYNC.lastSyncAt();
+  if (at) return "☁️ 进度已同步 · 上次 " + new Date(at).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+  return "已登录，进度将在有改动时自动同步";
+}
+function mountAccountCard() {
+  const host = document.getElementById("account-card");
+  if (!host || typeof AUTH === "undefined" || !AUTH.ready()) return;
+  const draw = () => {
+    const u = AUTH.user();
+    if (!u) {
+      host.innerHTML = `<div>
+          <h2 id="account-heading">学习账号 · 进度云同步</h2>
+          <p class="muted">邮箱收个验证码即可登录，免密码。登录后学习进度自动备份到云端，换电脑、换浏览器接着学；不登录则进度只保存在本机浏览器。</p>
+        </div>
+        <form id="acct-form" class="account-form">
+          <label class="sr-only" for="acct-email">邮箱</label>
+          <input id="acct-email" type="email" required autocomplete="email" placeholder="你的邮箱，如 you@example.com">
+          <button type="submit" class="entry-btn entry-primary">发送验证码</button>
+        </form>
+        <form id="acct-code-form" class="account-form" hidden>
+          <label class="sr-only" for="acct-code">验证码</label>
+          <input id="acct-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" placeholder="邮件里的 6 位数字">
+          <button type="submit" class="entry-btn entry-primary">登录并同步</button>
+        </form>
+        <p class="muted account-msg" id="acct-msg" role="status"></p>`;
+      const form = host.querySelector("#acct-form"), codeForm = host.querySelector("#acct-code-form"), msg = host.querySelector("#acct-msg");
+      let email = "", cooldown = 0, cdTimer = null;
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (cooldown > 0) return;
+        const btn = form.querySelector("button");
+        email = host.querySelector("#acct-email").value.trim();
+        btn.disabled = true; msg.textContent = "正在发送…";
+        try {
+          await AUTH.sendCode(email);
+          msg.textContent = "✅ 验证码已发往 " + email + "，10 分钟内有效（没看到就翻翻垃圾邮件文件夹）。";
+          codeForm.hidden = false;
+          host.querySelector("#acct-code").focus();
+          cooldown = 60;
+          btn.textContent = "重新发送（60s）";
+          cdTimer = setInterval(() => {
+            cooldown--;
+            if (cooldown <= 0) { clearInterval(cdTimer); btn.disabled = false; btn.textContent = "重新发送验证码"; }
+            else btn.textContent = "重新发送（" + cooldown + "s）";
+          }, 1000);
+        } catch (err) { msg.textContent = "⚠️ " + err.message; btn.disabled = false; }
+      });
+      codeForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = codeForm.querySelector("button");
+        btn.disabled = true; msg.textContent = "正在登录…";
+        try {
+          await AUTH.verifyCode(email, host.querySelector("#acct-code").value);
+          clearInterval(cdTimer);
+        } catch (err) { msg.textContent = "⚠️ " + err.message; btn.disabled = false; }
+      });
+    } else {
+      host.innerHTML = `<div>
+          <h2 id="account-heading">学习账号 · ${u.email}</h2>
+          <p class="muted" id="acct-sync-status">${syncStatusText()}</p>
+        </div>
+        <div class="account-actions">
+          <button type="button" id="acct-sync" class="entry-btn entry-ghost">立即同步</button>
+          <button type="button" id="acct-logout" class="entry-btn entry-ghost">退出登录</button>
+        </div>`;
+      host.querySelector("#acct-sync").addEventListener("click", async (e) => {
+        e.target.disabled = true;
+        await SYNC.syncNow();
+        e.target.disabled = false;
+      });
+      host.querySelector("#acct-logout").addEventListener("click", async () => {
+        if (confirm("退出登录？本机上的进度会保留，但不会再自动云同步。")) await AUTH.signOut();
+      });
+    }
+  };
+  draw();
+  if (!__acctSubscribed) {
+    __acctSubscribed = true;
+    AUTH.onChange(() => { if (document.getElementById("account-card")) mountAccountCard(); });
+    SYNC.onStatus((st) => { const el = document.getElementById("acct-sync-status"); if (el) el.textContent = syncStatusText(st); });
+  }
+}
+
 /* ---------- 路由 ---------- */
 function render() {
   renderModeSwitch();
@@ -944,13 +1039,31 @@ function render() {
   $app.insertAdjacentHTML("beforeend", metaFooterHTML());
   document.title = ($app.querySelector("h1,h2")?.textContent || "首页") + " · Python 新手学堂";
   $app.querySelectorAll("h1").forEach(h => h.setAttribute("tabindex", "-1"));
-  if (page === "course" && parts[3]) document.getElementById("section-" + parts[3])?.focus({preventScroll:true});
-  else if (page === "errors" && arg) { const target=document.getElementById("error-"+arg);target?.focus({preventScroll:true});target?.scrollIntoView({block:"start"}); }
-  else if (page !== "qa") $app.querySelector("h1")?.focus({preventScroll:true});
+  if (page === "course" && parts[3]) document.getElementById("section-" + parts[3])?.focus({preventScroll:true, focusVisible:false});
+  else if (page === "errors" && arg) { const target=document.getElementById("error-"+arg);target?.focus({preventScroll:true, focusVisible:false});target?.scrollIntoView({block:"start"}); }
+  else if (page !== "qa") $app.querySelector("h1")?.focus({preventScroll:true, focusVisible:false});
+  if (page === "learn") mountAccountCard();
   storageNotice();
 }
-window.addEventListener("hashchange", render);
-render();
+/* 页面切换动画：旧页隐去 -> 渲染新页 -> 浮现 */
+let __pageAnimBusy = false;
+function renderAnimated() {
+  if (__pageAnimBusy || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { render(); return; }
+  __pageAnimBusy = true;
+  $app.classList.add("page-exit");
+  setTimeout(() => {
+    render();
+    $app.classList.remove("page-exit");
+    $app.classList.add("page-enter");
+    setTimeout(() => { $app.classList.remove("page-enter"); __pageAnimBusy = false; }, 280);
+  }, 160);
+}
+window.addEventListener("hashchange", renderAnimated);
+(async () => {
+  try { if (window.AUTH && AUTH.ready && AUTH.ready()) await AUTH.handleRedirect(); } catch (e) { console.warn("登录链接处理失败：", e.message); }
+  render();
+  if (window.AUTH && AUTH.ready && AUTH.ready()) SYNC.init();
+})();
 
 /* Python 环境预热：页面打开后利用浏览器空闲时间后台加载 Pyodide，首次点「运行」基本零等待 */
 if ("requestIdleCallback" in window) {

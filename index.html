@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -6,8 +6,8 @@
 <title>Python 新手学堂</title>
 <link rel="stylesheet" href="libs/codemirror/codemirror.css">
 <link rel="stylesheet" href="libs/codemirror/material-darker.css">
-<link rel="stylesheet" href="css/style.css?v=3.1">
-<link rel="stylesheet" href="css/search.css?v=3.1">
+<link rel="stylesheet" href="css/style.css?v=3.2">
+<link rel="stylesheet" href="css/search.css?v=3.2">
 </head>
 <body>
 <noscript>本站需要启用 JavaScript 才能显示课程和运行代码。</noscript>
@@ -28,72 +28,90 @@
 <p id="storage-notice" class="banner err" role="alert" hidden></p>
 <p id="network-status" class="muted" role="status" aria-live="polite">正在检查离线资源…</p>
 <div id="update-notice" class="card upd-banner" hidden><p><b>发现新版本<span class="upd-ver"></span></b>，已下载就绪。应用更新将刷新此页面，代码草稿会保留。</p><button id="apply-update" class="run-btn">应用更新</button></div>
-<div id="main-content" tabindex="-1"><main id="app"><div class="site-loader" role="status"><span class="code-loader" aria-hidden="true"><span>{</span><i></i><span>}</span></span><span>正在打开 Python 学堂…</span></div></main></div>
+<div id="main-content" tabindex="-1"><main id="app"><div class="site-loader" role="status" aria-label="页面加载中"><div class="sl-stage" aria-hidden="true"><span class="sl-brace sl-l">{</span><span class="sl-float"><span class="sl-line" style="--i:0">print("你好，学堂")</span><span class="sl-line" style="--i:1">import this</span><span class="sl-line" style="--i:2">for i in range(3):</span><span class="sl-line" style="--i:3">def learn():</span><span class="sl-line" style="--i:4">while alive: practice()</span></span><span class="sl-brace sl-r">}</span></div><div class="sl-progress"><div class="sl-bar"><i id="sl-fill"></i></div><div class="sl-meta"><span id="sl-pct">0%</span><span id="sl-text">正在打开 Python 学堂…</span></div></div></div></main></div>
 <script>
 setTimeout(function () {
   const loader=document.querySelector('.site-loader');
   if(!loader)return;
-  loader.querySelector(':scope > span:last-child').textContent='页面资源加载较慢，请检查网络后重试。';
-  const retry=document.createElement('button');retry.textContent='重新加载';retry.onclick=function(){location.reload();};loader.appendChild(retry);
+  const t=document.getElementById('sl-text');
+  if(t)t.textContent='页面资源加载较慢，请检查网络后重试。';
+  const retry=document.createElement('button');retry.textContent='重新加载';retry.className='run-btn';retry.onclick=function(){location.reload();};loader.appendChild(retry);
 },15000);
 </script>
 
 <script defer src="libs/codemirror/codemirror.js"></script>
 <script defer src="libs/codemirror/python.js"></script>
 <script defer src="libs/codemirror/runmode.js"></script>
-<script defer src="js/data-course.js?v=3.1"></script>
-<script defer src="js/course-01.js?v=3.1"></script>
-<script defer src="js/course-02.js?v=3.1"></script>
-<script defer src="js/course-03.js?v=3.1"></script>
-<script defer src="js/course-04.js?v=3.1"></script>
-<script defer src="js/course-05.js?v=3.1"></script>
-<script defer src="js/course-06.js?v=3.1"></script>
-<script defer src="js/course-07.js?v=3.1"></script>
-<script defer src="js/course-08.js?v=3.1"></script>
-<script defer src="js/course-09.js?v=3.1"></script>
-<script defer src="js/course-11.js?v=3.1"></script>
-<script defer src="js/course-12.js?v=3.1"></script>
-<script defer src="js/course-13.js?v=3.1"></script>
-<script defer src="js/course-14.js?v=3.1"></script>
-<script defer src="js/course-18.js?v=3.1"></script>
-<script defer src="js/course-19.js?v=3.1"></script>
-<script defer src="js/course-20.js?v=3.1"></script>
-<script defer src="js/data-course-sort.js?v=3.1"></script>
-<script defer src="js/data-exercises.js?v=3.1"></script>
-<script defer src="js/data-errors.js?v=3.1"></script>
-<script defer src="js/data-projects.js?v=3.1"></script>
-<script defer src="js/data-cheatsheet-adv.js?v=3.1"></script>
-<script defer src="js/cheat-01.js?v=3.1"></script>
-<script defer src="js/cheat-02.js?v=3.1"></script>
-<script defer src="js/cheat-03.js?v=3.1"></script>
-<script defer src="js/cheat-04.js?v=3.1"></script>
-<script defer src="js/cheat-05.js?v=3.1"></script>
-<script defer src="js/cheat-06.js?v=3.1"></script>
-<script defer src="js/cheat-07.js?v=3.1"></script>
-<script defer src="js/cheat-08.js?v=3.1"></script>
-<script defer src="js/cheat-09.js?v=3.1"></script>
-<script defer src="js/cheat-10.js?v=3.1"></script>
-<script defer src="js/cheat-11.js?v=3.1"></script>
-<script defer src="js/cheat-12.js?v=3.1"></script>
-<script defer src="js/cheat-13.js?v=3.1"></script>
-<script defer src="js/cheat-14.js?v=3.1"></script>
-<script defer src="js/cheat-15.js?v=3.1"></script>
-<script defer src="js/cheat-16.js?v=3.1"></script>
-<script defer src="js/cheat-17.js?v=3.1"></script>
-<script defer src="js/cheat-18.js?v=3.1"></script>
-<script defer src="js/cheat-19.js?v=3.1"></script>
-<script defer src="js/cheat-20.js?v=3.1"></script>
-<script defer src="js/cheat-90.js?v=3.1"></script>
-<script defer src="js/data-libraries.js?v=3.1"></script>
-<script defer src="js/data-cheatsheet.js?v=3.1"></script>
-<script defer src="js/pyrunner.js?v=3.1"></script>
-<script defer src="js/progress.js?v=3.1"></script>
-<script defer src="js/backend.js?v=3.1"></script>
-<script defer src="js/qa.js?v=3.1"></script>
-<script defer src="js/site-config.js?v=3.1"></script>
-<script defer src="js/search-core.js?v=3.1"></script>
-<script defer src="js/search.js?v=3.1"></script>
-<script defer src="js/clock.js?v=3.1"></script>
-<script defer src="js/app.js?v=3.1"></script>
+<script defer src="js/data-course.js?v=3.2"></script>
+<script defer src="js/course-01.js?v=3.2"></script>
+<script defer src="js/course-02.js?v=3.2"></script>
+<script defer src="js/course-03.js?v=3.2"></script>
+<script defer src="js/course-04.js?v=3.2"></script>
+<script defer src="js/course-05.js?v=3.2"></script>
+<script defer src="js/course-06.js?v=3.2"></script>
+<script defer src="js/course-07.js?v=3.2"></script>
+<script defer src="js/course-08.js?v=3.2"></script>
+<script defer src="js/course-09.js?v=3.2"></script>
+<script defer src="js/course-11.js?v=3.2"></script>
+<script defer src="js/course-12.js?v=3.2"></script>
+<script defer src="js/course-13.js?v=3.2"></script>
+<script defer src="js/course-14.js?v=3.2"></script>
+<script defer src="js/course-18.js?v=3.2"></script>
+<script defer src="js/course-19.js?v=3.2"></script>
+<script defer src="js/course-20.js?v=3.2"></script>
+<script defer src="js/data-course-sort.js?v=3.2"></script>
+<script defer src="js/data-exercises.js?v=3.2"></script>
+<script defer src="js/data-errors.js?v=3.2"></script>
+<script defer src="js/data-projects.js?v=3.2"></script>
+<script defer src="js/data-cheatsheet-adv.js?v=3.2"></script>
+<script defer src="js/cheat-01.js?v=3.2"></script>
+<script defer src="js/cheat-02.js?v=3.2"></script>
+<script defer src="js/cheat-03.js?v=3.2"></script>
+<script defer src="js/cheat-04.js?v=3.2"></script>
+<script defer src="js/cheat-05.js?v=3.2"></script>
+<script defer src="js/cheat-06.js?v=3.2"></script>
+<script defer src="js/cheat-07.js?v=3.2"></script>
+<script defer src="js/cheat-08.js?v=3.2"></script>
+<script defer src="js/cheat-09.js?v=3.2"></script>
+<script defer src="js/cheat-10.js?v=3.2"></script>
+<script defer src="js/cheat-11.js?v=3.2"></script>
+<script defer src="js/cheat-12.js?v=3.2"></script>
+<script defer src="js/cheat-13.js?v=3.2"></script>
+<script defer src="js/cheat-14.js?v=3.2"></script>
+<script defer src="js/cheat-15.js?v=3.2"></script>
+<script defer src="js/cheat-16.js?v=3.2"></script>
+<script defer src="js/cheat-17.js?v=3.2"></script>
+<script defer src="js/cheat-18.js?v=3.2"></script>
+<script defer src="js/cheat-19.js?v=3.2"></script>
+<script defer src="js/cheat-20.js?v=3.2"></script>
+<script defer src="js/cheat-90.js?v=3.2"></script>
+<script defer src="js/data-libraries.js?v=3.2"></script>
+<script defer src="js/data-cheatsheet.js?v=3.2"></script>
+<script defer src="js/pyrunner.js?v=3.2"></script>
+<script defer src="js/progress.js?v=3.2"></script>
+<script defer src="js/backend.js?v=3.2"></script>
+<script defer src="js/auth.js?v=3.2"></script>
+<script defer src="js/sync.js?v=3.2"></script>
+<script defer src="js/qa.js?v=3.2"></script>
+<script defer src="js/site-config.js?v=3.2"></script>
+<script defer src="js/search-core.js?v=3.2"></script>
+<script defer src="js/search.js?v=3.2"></script>
+<script defer src="js/clock.js?v=3.2"></script>
+<script defer src="js/app.js?v=3.2"></script>
+<script>
+(function(){
+  var fill=document.getElementById('sl-fill'),pct=document.getElementById('sl-pct');
+  if(!fill||!pct)return;
+  var ss=[].slice.call(document.querySelectorAll('script[src]')),total=ss.length,done=0,loaded={};
+  try{performance.getEntriesByType('resource').forEach(function(e){loaded[e.name]=1;});}catch(e){}
+  function setP(p){fill.style.width=p+'%';pct.textContent=p+'%';}
+  function tick(){done++;setP(Math.min(96,Math.round(done/Math.max(total,1)*100)));}
+  ss.forEach(function(s){
+    var u;try{u=new URL(s.getAttribute('src'),location.href).href;}catch(e){u=s.src;}
+    if(loaded[u])tick();else{s.addEventListener('load',tick);s.addEventListener('error',tick);}
+  });
+  document.addEventListener('DOMContentLoaded',function(){setP(100);});
+})();
+</script>
 </body>
 </html>
