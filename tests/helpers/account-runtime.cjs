@@ -18,7 +18,7 @@ function create(t,{app=false,hash='#/learn',query='',url,savedSession=session,fe
  w.fetch=async(url,options={})=>{
   const request={url:String(url),method:options.method||'GET',...options};calls.push(request);
   if(fetchImpl){const result=await fetchImpl(request);if(result!==undefined)return result;}
-  if(request.url.includes('/rest/v1/user_progress'))return json(request.method==='GET'?[]:{});
+  if(request.url.includes('/rest/v1/user_progress'))return json(request.method==='GET'?[]:[JSON.parse(request.body)]);
   if(request.url.includes('/auth/v1/user'))return json({id:session.user_id,email:session.email});
   if(request.url.includes('/auth/v1/token')||request.url.includes('/auth/v1/verify'))return json({...session,user:{id:session.user_id,email:session.email}});
   return json({});
@@ -30,7 +30,7 @@ function create(t,{app=false,hash='#/learn',query='',url,savedSession=session,fe
    if(['js/pyrunner.js','js/clock.js'].includes(file))continue;
    vm.runInContext(file==='js/app.js'&&appSource?appSource:fs.readFileSync(path.join(ROOT,file),'utf8'),context,{filename:file});
   }
- }else for(const file of ['js/progress.js','js/auth.js','js/sync.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,file),'utf8'),context,{filename:file});
+ }else for(const file of ['js/progress.js','js/auth.js','js/checkins.js','js/sync.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,file),'utf8'),context,{filename:file});
  return {w,doc:w.document,calls,eval:code=>vm.runInContext(code,context),advance:async ms=>{
   const target=now+ms;await flush();let count=0;
   for(;;){const next=[...timers].filter(([,v])=>v.at<=target).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;if(++count>100)throw Error('Unbounded timer loop');timers.delete(next[0]);now=next[1].at;next[1].cb();await flush();}

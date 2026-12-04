@@ -3,7 +3,10 @@
 .search-eyebrow{font-size:.85rem;font-weight:700;color:var(--primary);letter-spacing:.1em;margin:0 0 12px}
 .search-hero h1{font-size:clamp(1.9rem,5vw,3rem);margin:0 0 12px;letter-spacing:-.03em}
 .search-lead{font-size:1.35rem;font-weight:600;margin:8px 0;color:var(--fg-strong)}
-.search-composer{margin-top:28px;padding:22px;border:1px solid #b7d7ce;box-shadow:0 8px 28px rgba(8,125,115,.07)}
+.search-composer{margin-top:28px;padding:22px;border:1.5px solid transparent;border-radius:22px;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(115deg,#9fcdbc,#56b8b4,#a0c8e0,#ead6a7,#9fcdbc) border-box;background-size:100% 100%,300% 300%;background-position:0 0,0% 50%;box-shadow:0 8px 30px rgba(8,125,115,.08),0 0 22px rgba(78,174,152,.06);animation:search-edge-drift 12s ease-in-out infinite;transition:box-shadow .3s ease}
+.search-composer:focus-within{box-shadow:0 0 0 4px rgba(8,125,115,.08),0 12px 32px rgba(8,125,115,.12)}
+@keyframes search-edge-drift{0%,100%{background-position:0 0,0% 50%}50%{background-position:0 0,100% 50%}}
+@media(prefers-reduced-motion:reduce){.search-composer{animation:none;transition:none}}
 .search-composer label{display:block;font-weight:600;margin-bottom:10px}
 .search-composer textarea{display:block;box-sizing:border-box;width:100%;resize:vertical;min-height:116px;max-height:60vh;font:inherit;line-height:1.6;border:0;background:transparent;color:var(--fg);padding:8px;border-radius:6px}
 .search-composer textarea:focus-visible{outline:2px solid var(--primary);outline-offset:2px}

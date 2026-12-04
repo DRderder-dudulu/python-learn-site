@@ -15,6 +15,7 @@ const SYNC = (() => {
   let initialized = false;
   let applyingCloud = false;
   let revision = 0;
+  let progressRevision = 0, uploadedProgressRevision = 0;
   let epoch = 0;
   let knownUserId = null;
   let lastStatus = { state: "idle", at: 0, message: "" };
@@ -70,7 +71,7 @@ const SYNC = (() => {
     } finally { clearTimeout(timeout); controller.signal.removeEventListener("abort", abort); if (task.controller === controller) task.controller = null; }
   }
   function checkResponse(response) {
-    if (!response.ok) throw Object.assign(new Error("同步请求失败"), { retryable: [408, 429].includes(response.status) || response.status >= 500 });
+    if (!response.ok) throw Object.assign(new Error("同步请求失败"), { retryable: [408, 429].includes(response.status) || response.status >= 500, conflict: response.status === 409 });
   }
   function waitToRetry(task) {
     return new Promise(resolve => {
@@ -86,27 +87,46 @@ const SYNC = (() => {
         emit("syncing", attempt ? "正在重试同步…" : "正在合并云端进度…");
         const headers = await AUTH.authHeaders();
         if (!headers || !current(task)) return { ok: false, cancelled: true };
-        if (task.mode === "merge") {
+        const hasCheckIns = typeof CheckIns !== "undefined";
+        // Conditional writes prevent two devices from replacing the same cloud snapshot.
+        for (let conflictAttempt = 0; conflictAttempt < 3; conflictAttempt++) {
           const rows = await request(task, TABLE() + "?user_id=eq." + encodeURIComponent(task.userId) + "&select=data,updated_at", { headers }, true);
           if (!current(task)) return { ok: false, cancelled: true };
           const row = rows && rows[0];
           if (row?.data && typeof row.data === "object") {
             const local = JSON.parse(Progress.exportData()).progress;
             applyingCloud = true;
-            try { Progress.importData(JSON.stringify({ format: "python-learn-site", version: 1, progress: merge(local, row.data) })); }
+            try {
+              if (task.mode === "merge") Progress.importData(JSON.stringify({ format: "python-learn-site", version: 1, progress: merge(local, row.data) }));
+              if (hasCheckIns) CheckIns.merge(task.userId, row.data.studyCheckIns);
+            }
             finally { applyingCloud = false; }
           }
+          const localProgressRevision = progressRevision;
+          const hasProgressChanges = task.mode === "merge" || progressRevision > uploadedProgressRevision;
+          const data = hasProgressChanges || !row ? JSON.parse(Progress.exportData()).progress : JSON.parse(JSON.stringify(row.data || {}));
+          if (hasCheckIns) data.studyCheckIns = CheckIns.snapshot(task.userId);
+          task.uploadRevision = revision;
+          const previous = row?.updated_at;
+          if (row && !Number.isFinite(Date.parse(previous))) throw Object.assign(new Error("云进度版本无效"), { retryable: false });
+          const updatedAt = new Date(Math.max(Date.now(), row ? Date.parse(previous) + 1 : 0)).toISOString();
+          const target = row ? TABLE() + "?user_id=eq." + encodeURIComponent(task.userId) + "&updated_at=eq." + encodeURIComponent(previous) : TABLE();
+          let saved;
+          try {
+            saved = await request(task, target, {
+              method: row ? "PATCH" : "POST", headers: Object.assign({}, headers, { Prefer: "return=representation" }),
+              body: JSON.stringify({ user_id: task.userId, data, updated_at: updatedAt }),
+            }, true);
+          } catch (error) { if (!error.conflict || conflictAttempt === 2) throw error; continue; }
+          if (!Array.isArray(saved) || saved.length !== 1) {
+            if (Array.isArray(saved) && saved.length === 0 && conflictAttempt < 2) continue;
+            throw Object.assign(new Error("云进度发生变化，请重新同步"), { retryable: false });
+          }
+          if (!current(task)) return { ok: false, cancelled: true };
+          if (hasProgressChanges) uploadedProgressRevision = localProgressRevision;
+          emit("ok", "已同步");
+          return { ok: true };
         }
-        const data = JSON.parse(Progress.exportData()).progress;
-        task.uploadRevision = revision;
-        const uploaded = await request(task, TABLE(), {
-          method: "POST", headers: Object.assign({}, headers, { Prefer: "resolution=merge-duplicates" }),
-          body: JSON.stringify({ user_id: task.userId, data, updated_at: new Date().toISOString() }),
-        });
-        checkResponse(uploaded);
-        if (!current(task)) return { ok: false, cancelled: true };
-        emit("ok", "已同步");
-        return { ok: true };
       } catch (error) {
         if (!current(task)) return { ok: false, cancelled: true };
         if (attempt === 0 && error.retryable) {
@@ -152,7 +172,10 @@ const SYNC = (() => {
       if (job) { job.controller?.abort(); job.cancelWait?.(); }
       if (u) syncNow(); else emit("idle", "");
     });
-    window.addEventListener("progress-storage", () => { if (!applyingCloud) { revision++; schedule(); } });
+    window.addEventListener("progress-storage", () => { if (!applyingCloud) { revision++; progressRevision++; schedule(); } });
+    window.addEventListener("checkin-change", event => {
+      if (!applyingCloud && event.detail?.reason !== "cloud" && event.detail?.userId === AUTH.user()?.userId) { revision++; schedule(); }
+    });
     if (AUTH.user()) syncNow(); // 页面打开时已登录：后台静默拉一轮
   }
 

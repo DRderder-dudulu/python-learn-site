@@ -1,5 +1,5 @@
 /* Python 学习站 · 学习账号（邮箱验证码登录，Supabase Auth Email OTP）
- * 免密码：输入邮箱 → 收 6 位验证码 → 验证即注册并登录。
+ * 免密码：输入邮箱 → 点击邮件链接（或使用邮件提供的六位码）→ 验证即注册并登录。
  * 会话存 localStorage（pyx.auth.v1），access_token 到期前自动用 refresh_token 续期。
  * 所有接口都是 Supabase Auth 公开 REST，无需改 Edge Function。 */
 const AUTH = (() => {
@@ -28,37 +28,55 @@ const AUTH = (() => {
   }
 
   /* ---- 会话读写 ---- */
-  function readSession() {
+  function parseSession(raw) {
     try {
-      const s = JSON.parse(localStorage.getItem(SKEY) || "null");
+      const s = JSON.parse(raw || "null");
       if (s && s.access_token && s.refresh_token && s.user_id) return s;
     } catch (e) { /* 忽略 */ }
     return null;
   }
+  function sharedState() {
+    try { return { readable: true, raw: localStorage.getItem(SKEY) }; }
+    catch { return { readable: false }; }
+  }
+  function observeSharedSession() {
+    const next = sharedState();
+    if (next.readable && (!observedShared.readable || observedShared.raw !== next.raw)) {
+      observedShared = next;
+      const updated = parseSession(next.raw);
+      if (JSON.stringify(updated) !== JSON.stringify(session)) applySession(updated);
+      return true;
+    }
+    return false;
+  }
   function writeSession(s) {
     try {
-      if (s) localStorage.setItem(SKEY, JSON.stringify(s));
+      const raw = s ? JSON.stringify(s) : null;
+      if (s) localStorage.setItem(SKEY, raw);
       else localStorage.removeItem(SKEY);
+      observedShared = { readable: true, raw };
     } catch (e) { /* 存储被禁用时仅本次会话有效 */ }
     applySession(s);
   }
   function applySession(s) {
+    sessionRevision++;
     session = s;
     listeners.forEach((cb) => { try { cb(user()); } catch (e) { /* 忽略 */ } });
   }
 
-  let session = readSession();
+  let observedShared = sharedState();
+  let session = parseSession(observedShared.raw);
+  let sessionRevision = 0, verificationAttempt = 0;
   const listeners = [];
   let refreshing = null; // 并发去重
   let refreshingFor = null;
 
-  const user = () => (session ? { email: session.email, userId: session.user_id } : null);
+  const user = () => { observeSharedSession(); return session ? { email: session.email, userId: session.user_id } : null; };
   const onChange = (cb) => { listeners.push(cb); };
   window.addEventListener("storage", event => {
     if (event.key !== SKEY && event.key !== null) return;
     try { if (event.storageArea && event.storageArea !== localStorage) return; } catch { return; }
-    const next = readSession();
-    if (JSON.stringify(next) !== JSON.stringify(session)) applySession(next);
+    observeSharedSession();
   });
 
   /* ---- 底层请求 ---- */
@@ -110,13 +128,27 @@ const AUTH = (() => {
     email = String(email || "").trim().toLowerCase();
     code = String(code || "").trim();
     if (!/^\d{6}$/.test(code)) throw new Error("验证码是邮件里的 6 位数字");
-    const data = await post("/verify", { type: "email", email, token: code });
+    return verifyCurrent({ type: "email", email, token: code });
+  }
+  const startVerification = () => {
+    if (observeSharedSession()) throw new Error("登录状态已改变，请在当前账号菜单重新操作");
+    return { revision: sessionRevision, attempt: ++verificationAttempt };
+  };
+  function verifyUnchanged(guard) {
+    observeSharedSession();
+    if (guard.revision !== sessionRevision || guard.attempt !== verificationAttempt) throw new Error("登录状态已改变，请在当前账号菜单重新操作");
+  }
+  async function verifyCurrent(body) {
+    const guard = startVerification();
+    const data = await post("/verify", body);
+    verifyUnchanged(guard);
     writeSession(toSession(data));
     return user();
   }
 
   /* ---- 取有效会话（到期自动续期） ---- */
   async function getSession() {
+    observeSharedSession();
     if (!session) return null;
     const now = Math.floor(Date.now() / 1000);
     if (session.expires_at - now > REFRESH_AHEAD) return session;
@@ -131,6 +163,7 @@ const AUTH = (() => {
           body: JSON.stringify({ refresh_token: previous.refresh_token }),
         });
         const data = r.data;
+        observeSharedSession();
         if (session !== previous) return session?.user_id === previous.user_id ? getSession() : null;
         if ([408, 429].includes(r.status) || r.status >= 500) throw Object.assign(new Error("登录服务暂不可用，请稍后重试"), { retryable: true });
         if (!r.ok || !data.access_token) { writeSession(null); return null; }
@@ -139,6 +172,7 @@ const AUTH = (() => {
         writeSession(next);
         return next;
       } catch (e) {
+        observeSharedSession();
         if (session !== previous) return session?.user_id === previous.user_id ? getSession() : null;
         throw Object.assign(e, { retryable: true }); // Keep the session on temporary failures.
       } finally {
@@ -179,9 +213,11 @@ const AUTH = (() => {
       throw new Error(/expired/i.test(errText || "") ? "邮件链接已过期，请重新发送登录邮件" : ("登录链接无效：" + (errText || "未知原因")));
     }
     if (hashParams.get("access_token")) {
+      const guard = startVerification();
       const token = hashParams.get("access_token");
       const r = await request(api("/user"), { headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + token } });
       const u = r.data;
+      verifyUnchanged(guard);
       if (!r.ok || !u.id) { clean(); throw new Error("登录链接已失效，请重新发送"); }
       writeSession({
         access_token: token,
@@ -204,9 +240,7 @@ const AUTH = (() => {
 
   /* ---- 用邮件链接里的 token_hash 直接登录（把链接发给我/脚本代验时用） ---- */
   async function signInWithTokenHash(tokenHash) {
-    const data = await post("/verify", { type: "email", token_hash: String(tokenHash || "").trim() });
-    writeSession(toSession(data));
-    return user();
+    return verifyCurrent({ type: "email", token_hash: String(tokenHash || "").trim() });
   }
 
   /* ---- 用邮件登录链接直接登录：解析链接里的 token + redirect_to 邮箱。

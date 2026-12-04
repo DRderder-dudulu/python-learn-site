@@ -12,7 +12,7 @@ test('email callback shows login in progress, then signs in and synchronizes aut
  const p=create(t,{app:true,savedSession:null,hash:'#access_token=test-link-access&refresh_token=test-link-refresh&expires_in=3600',fetchImpl:r=>r.url.includes('/auth/v1/user')?userResponse:undefined});
  await flush();assert.match(p.doc.getElementById('account-card')?.textContent||'',/正在登录/);assert.equal(p.doc.getElementById('acct-form'),null);
  finish(json({id:session.user_id,email:session.email}));await flush();
- assert.equal(p.w.location.hash,'#/learn');assert.match(p.doc.getElementById('account-heading').textContent,/learner@example.test/);assert.equal(p.calls.filter(r=>isProgress(r)&&r.method==='POST').length,1);
+ assert.equal(p.w.location.hash,'#/learn');assert.match(p.doc.getElementById('account-heading').textContent,/learner@example.test/);assert.equal(p.calls.filter(r=>isProgress(r)&&r.method!=='GET').length,1);
  assert.ok(!p.w.location.href.includes('test-link-access'));
 });
 test('invalid login link shows a recoverable error and removes callback secrets',async t=>{
@@ -38,16 +38,16 @@ for(const [url,redirect] of [
  assert.equal(new URL(request.url).searchParams.get('redirect_to'),redirect);assert.deepEqual(JSON.parse(request.body),{email:'learner@example.test',create_user:true});
 });
 test('sync retries a transient pull once, then merges cloud and local progress without a save loop',async t=>{
- let gets=0;const p=create(t,{fetchImpl:r=>{if(isProgress(r)&&r.method==='GET')return ++gets===1?json({},503):json([{data:{sections:{'2-2.1':true},quiz:{2:3},exercises:{},errors:{},wrong:[],projChecks:{},drafts:{cloud:'cloud code'}}}]);}});
+ let gets=0;const p=create(t,{fetchImpl:r=>{if(isProgress(r)&&r.method==='GET')return ++gets===1?json({},503):json([{updated_at:'2026-01-01T00:00:00.000Z',data:{sections:{'2-2.1':true},quiz:{2:3},exercises:{},errors:{},wrong:[],projChecks:{},drafts:{cloud:'cloud code'}}}]);}});
  p.eval('Progress.markSection("1-1.1"); SYNC.init()');const pending=p.eval('SYNC.syncNow()');await flush();
  assert.equal(gets,1);await p.advance(1999);assert.equal(gets,1);await p.advance(1);assert.equal((await pending).ok,true);assert.equal(gets,2);
  assert.equal(snapshot(p).sections['1-1.1'],true);assert.equal(snapshot(p).sections['2-2.1'],true);assert.equal(snapshot(p).drafts.cloud,'cloud code');
- await p.advance(60000);assert.equal(p.calls.filter(r=>isProgress(r)&&r.method==='POST').length,1);
+ await p.advance(60000);assert.equal(p.calls.filter(r=>isProgress(r)&&r.method!=='GET').length,1);
 });
 test('two failed uploads return failure, preserve local progress and stop automatic retries',async t=>{
- const p=create(t,{fetchImpl:r=>isProgress(r)&&r.method==='POST'?json({},503):undefined});p.eval('Progress.markSection("1-1.1")');
+ const p=create(t,{fetchImpl:r=>isProgress(r)&&r.method!=='GET'?json({},503):undefined});p.eval('Progress.markSection("1-1.1")');
  const pending=p.eval('SYNC.syncNow()');await flush();await p.advance(2000);assert.equal((await pending).ok,false);
- await p.advance(60000);assert.equal(p.calls.filter(r=>isProgress(r)&&r.method==='POST').length,2);assert.equal(snapshot(p).sections['1-1.1'],true);
+ await p.advance(60000);assert.equal(p.calls.filter(r=>isProgress(r)&&r.method!=='GET').length,2);assert.equal(snapshot(p).sections['1-1.1'],true);
 });
 test('permission failure does not retry automatically or claim success',async t=>{
  const p=create(t,{fetchImpl:r=>isProgress(r)?json({},403):undefined});const result=await p.eval('SYNC.syncNow()');assert.equal(result.ok,false);await p.advance(60000);assert.equal(p.calls.filter(isProgress).length,1);
@@ -58,13 +58,13 @@ test('logging out cancels a pending retry',async t=>{
 test('a response from a signed-out account cannot import its cloud progress',async t=>{
  let finish;const response=new Promise(resolve=>finish=resolve);
  const p=create(t,{fetchImpl:r=>isProgress(r)&&r.method==='GET'?response:undefined});p.eval('SYNC.init()');const pending=p.eval('SYNC.syncNow()');await flush();await p.eval('AUTH.signOut()');finish(json([{data:{sections:{'9-9.1':true}}}]));await pending;await flush();
- assert.equal(snapshot(p).sections['9-9.1'],undefined);assert.equal(p.calls.filter(r=>isProgress(r)&&r.method==='POST').length,0);
+ assert.equal(snapshot(p).sections['9-9.1'],undefined);assert.equal(p.calls.filter(r=>isProgress(r)&&r.method!=='GET').length,0);
 });
 test('changes made while an upload is pending are uploaded after it without concurrent requests',async t=>{
  let finish,posts=0;const response=new Promise(resolve=>finish=resolve);
- const p=create(t,{fetchImpl:r=>{if(isProgress(r)&&r.method==='POST'&&++posts===1)return response;}});p.eval('SYNC.init()');await flush();
- p.eval('Progress.markSection("3-3.1")');await p.advance(2500);assert.equal(posts,1);finish(json({}));await flush();await p.advance(2500);
- assert.equal(posts,2);assert.equal(JSON.parse(p.calls.filter(r=>isProgress(r)&&r.method==='POST').at(-1).body).data.sections['3-3.1'],true);
+ const p=create(t,{fetchImpl:r=>{if(isProgress(r)&&r.method!=='GET'&&++posts===1)return response;}});p.eval('SYNC.init()');await flush();
+ p.eval('Progress.markSection("3-3.1")');await p.advance(2500);assert.equal(posts,1);finish(json([{}]));await flush();await p.advance(2500);
+ assert.equal(posts,2);assert.equal(JSON.parse(p.calls.filter(r=>isProgress(r)&&r.method!=='GET').at(-1).body).data.sections['3-3.1'],true);
 });
 test('a late token refresh cannot sign the user back in after logout',async t=>{
  let finish;const refreshed=new Promise(resolve=>finish=resolve);
@@ -76,7 +76,7 @@ test('temporary token-refresh failure keeps the session and sync can retry once'
  p.eval('SYNC.init()');const pending=p.eval('SYNC.syncNow()');await flush();assert.equal(p.eval('AUTH.user()?.userId'),'user-a');await p.advance(2000);assert.equal((await pending).ok,true);assert.equal(refreshes,2);
 });
 test('ordinary autosave preserves explicit local unchecks and wrong-list removals',async t=>{
- let cloud=null;const p=create(t,{fetchImpl:r=>{if(!isProgress(r))return;if(r.method==='GET')return json(cloud?[{data:cloud}]:[]);cloud=JSON.parse(r.body).data;return json({});}});
+ let cloud=null;const p=create(t,{fetchImpl:r=>{if(!isProgress(r))return;if(r.method==='GET')return json(cloud?[{data:cloud,updated_at:"2026-01-01T00:00:00.000Z"}]:[]);cloud=JSON.parse(r.body).data;return json([{data:cloud}]);}});
  p.eval('Progress.markSection("1-1.1");Progress.toggleProjCheck(1,0);Progress.markExercise(1,false);SYNC.init()');await p.eval('SYNC.syncNow()');
  p.eval('Progress.toggleSection("1-1.1");Progress.toggleProjCheck(1,0);Progress.removeWrong(1)');await p.advance(2500);
  assert.equal(snapshot(p).sections['1-1.1'],undefined);assert.deepEqual(snapshot(p).projChecks['1'],[]);assert.deepEqual(snapshot(p).wrong,[]);assert.equal(cloud.sections['1-1.1'],undefined);assert.deepEqual(cloud.wrong,[]);
@@ -85,7 +85,7 @@ test('logging back into the same user starts a fresh sync even while the old ref
  let finish;const refresh=new Promise(resolve=>finish=resolve);
  const p=create(t,{savedSession:{...session,expires_at:1},fetchImpl:r=>r.url.includes('/auth/v1/token')?refresh:r.url.includes('/auth/v1/verify')?json({...session,access_token:'new-login',user:{id:session.user_id,email:session.email}}):undefined});
  p.eval('SYNC.init()');await flush();await p.eval('AUTH.signOut()');await p.eval('AUTH.signInWithTokenHash("test-hash")');await flush();
- assert.equal(p.calls.filter(r=>isProgress(r)&&r.method==='POST').length,1);
+ assert.equal(p.calls.filter(r=>isProgress(r)&&r.method!=='GET').length,1);
  finish(json({...session,user:{id:session.user_id,email:session.email}}));await flush();assert.equal((await p.eval('AUTH.getSession()')).access_token,'new-login');
 });
 test('sync body timeout is bounded and receives only one automatic retry',async t=>{

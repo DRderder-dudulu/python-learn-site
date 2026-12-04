@@ -5,7 +5,7 @@ async function isolateBackend(context){
  await context.route('https://bbcywajpkwpegwoksofm.supabase.co/**',route=>route.fulfill({
   status:route.request().url().includes('/functions/v1/')?503:200,
   contentType:'application/json',
-  body:route.request().url().includes('/functions/v1/')?JSON.stringify({ok:false,error:'llm_disabled'}):route.request().method()==='GET'?'[]':'{}'
+  body:route.request().url().includes('/functions/v1/')?JSON.stringify({ok:false,error:'llm_disabled'}):route.request().method()==='GET'?'[]':route.request().url().includes('/rest/v1/user_progress')?JSON.stringify([route.request().postDataJSON()]):'{}'
  }));
  isolated.add(context);
 }

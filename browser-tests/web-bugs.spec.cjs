@@ -5,12 +5,13 @@ async function backend(context,handle=()=>undefined){
  await context.route('https://bbcywajpkwpegwoksofm.supabase.co/**',async route=>{
   if(await handle(route))return;
   const request=route.request();
+  if(request.url().includes('/rest/v1/user_progress')&&request.method()!=='GET'){await route.fulfill({contentType:'application/json',body:JSON.stringify([request.postDataJSON()])});return;}
   await route.fulfill({contentType:'application/json',body:request.method()==='GET'?'[]':JSON.stringify({ok:false,error:'llm_disabled'})});
  });
 }
 test('logout updates every open tab and prevents later autosave under the old account',async({browser})=>{
  const context=await browser.newContext();let posts=0;
- try{await backend(context,async route=>{if(route.request().url().includes('/user_progress')&&route.request().method()==='POST')posts++;return false;});const a=await context.newPage();await a.goto(BASE+'#/learn');await a.evaluate(s=>localStorage.setItem('pyx.auth.v1',JSON.stringify(s)),session);await a.reload();const b=await context.newPage();await b.goto(BASE+'#/learn');await expect(b.locator('#account-heading')).toContainText(session.email);a.once('dialog',d=>d.accept());await a.locator('#acct-logout').click();await expect(b.locator('#acct-form')).toBeVisible();await b.locator('.layer-card .go-btn').first().click();const before=posts;await b.locator('.sec-done-btn').first().click();await b.waitForTimeout(2800);expect(posts).toBe(before);}
+ try{await backend(context,async route=>{if(route.request().url().includes('/user_progress')&&route.request().method()!=='GET')posts++;return false;});const a=await context.newPage();await a.goto(BASE+'#/learn');await a.evaluate(s=>localStorage.setItem('pyx.auth.v1',JSON.stringify(s)),session);await a.reload();const b=await context.newPage();await b.goto(BASE+'#/learn');await b.locator('#account-toggle').click();await expect(b.locator('#account-heading')).toContainText(session.email);a.once('dialog',d=>d.accept());await a.locator('#account-toggle').click();await a.locator('#acct-logout').click();await expect(b.locator('#acct-form')).toBeVisible();await b.locator('.layer-card .go-btn').first().click();const before=posts;await b.locator('.sec-done-btn').first().click();await b.waitForTimeout(2800);expect(posts).toBe(before);}
  finally{await context.close();}
 });
 test('clock works without browser storage and can finish a focus interval',async({browser})=>{
@@ -49,7 +50,7 @@ test('leaving feedback before its response arrives does not change the next page
  await page.goto(BASE+'#/feedback');await page.locator('.nav-link[data-page="home"]').click();await expect(page.locator('.layer-card').first()).toBeVisible();release();await page.waitForTimeout(150);await expect(page.locator('h1')).toHaveText('学习中心');expect(errors).toEqual([]);
 });
 test('feedback does not send duplicates and succeeds when cooldown storage is blocked',async({page,context})=>{
- let finish,posts=0;await backend(context,async route=>{if(route.request().url().includes('/feedback')&&route.request().method()==='POST'){posts++;await new Promise(r=>finish=r);await route.fulfill({status:201,contentType:'application/json',body:'[]'});return true;}return false;});
+ let finish,posts=0;await backend(context,async route=>{if(route.request().url().includes('/feedback')&&route.request().method()!=='GET'){posts++;await new Promise(r=>finish=r);await route.fulfill({status:201,contentType:'application/json',body:'[]'});return true;}return false;});
  await page.addInitScript(()=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='pyx.fb.last')throw Error('denied');return set.call(this,k,v);};});
  await page.goto(BASE+'#/feedback');await page.locator('#fb-text').fill('test feedback');await page.locator('#fb-send').dblclick();await expect(page.locator('#fb-send')).toBeDisabled();expect(posts).toBe(1);finish();await expect(page.locator('#fb-msg')).toContainText('已收到');await page.locator('#fb-text').fill('second');await page.locator('#fb-send').click();await expect(page.locator('#fb-msg')).toContainText('10 秒');expect(posts).toBe(1);
 });

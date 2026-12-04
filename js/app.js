@@ -74,7 +74,7 @@ function renderModeSwitch() {
 
 /* ---------- 站点统一元信息：每页页脚自动展示 ---------- */
 const SITE_META = {
-  release: "v3.2.1",
+  release: "v3.3.0",
   versions: "Python 3.8—3.14",
   checked: "2026-12",
   doc: "https://docs.python.org/zh-cn/3/",
@@ -202,7 +202,6 @@ function viewHome() {
       <p><b>面向中文初学者的 Python 3.8—3.14 学习与速查网站。</b>示例代码均经本地 Python 实际运行验证。</p>
       <p class="muted">课程含 ${COURSE.length} 章、${COURSE.reduce((n,l)=>n+l.sections.length,0)} 小节，覆盖入门、面向对象、装饰器、异步与工程基础。示例在浏览器独立环境中运行，可停止；进度与草稿保存在本机浏览器，可在「我的进度」导出备份。</p>
     </div>
-    <section id="account-card" class="card account-card" aria-labelledby="account-heading"></section>
     <h2>学习路线</h2><p class="muted">零基础先学第 1—6、8 层；再学习面向对象与进阶课程。编号沿用指南，第 10、15—17 层目前仅提供速查专题。</p>
     ${cards}
     <div class="card"><a href="#/cheatsheet">查看完整知识速查 →</a><p class="muted">课程与速查各有侧重；每章入口列出前置知识。</p></div>
@@ -936,99 +935,9 @@ async function renderAdmLlm(body, call) {
   });
 }
 
-/* ---------- 学习账号卡（学习中心页，邮箱验证码登录 + 云同步状态） ---------- */
-let __acctSubscribed = false;
+/* ---------- 全站学习账号入口 ---------- */
 let __accountLogin = { pending: false, error: "" };
-function syncStatusText(st) {
-  if (st && st.state === "syncing") return "☁️ " + (st.message || "正在同步…");
-  if (st && st.state === "fail") return "⚠️ " + (st.message || "同步失败，有改动时会自动重试");
-  const at = SYNC.lastSyncAt();
-  if (at) return "☁️ 进度已同步 · 上次 " + new Date(at).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
-  return "已登录，进度将在有改动时自动同步";
-}
-function mountAccountCard() {
-  const host = document.getElementById("account-card");
-  if (!host || typeof AUTH === "undefined" || !AUTH.ready()) return;
-  const draw = () => {
-    const u = AUTH.user();
-    host.setAttribute("aria-busy", String(__accountLogin.pending));
-    if (__accountLogin.pending) {
-      host.innerHTML = `<div role="status" aria-live="polite"><h2 id="account-heading">正在登录…</h2><p class="muted">正在验证邮件中的登录链接，请稍候。学习进度会继续保留在本机。</p></div>`;
-      return;
-    }
-    if (!u) {
-      host.innerHTML = `<div>
-          <h2 id="account-heading">学习账号 · 进度云同步</h2>
-          <p class="muted">邮箱登录，无需密码。点击邮件中的登录链接即可；如邮件提供六位验证码，也可在此输入。登录后进度自动备份到云端，不登录则保存在本机浏览器。</p>
-        </div>
-        <form id="acct-form" class="account-form">
-          <label class="sr-only" for="acct-email">邮箱</label>
-          <input id="acct-email" type="email" required autocomplete="email" placeholder="你的邮箱，如 you@example.com">
-          <button type="submit" class="entry-btn entry-primary">发送登录邮件</button>
-        </form>
-        <form id="acct-code-form" class="account-form" hidden>
-          <label class="sr-only" for="acct-code">验证码</label>
-          <input id="acct-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" placeholder="如邮件提供，可输入六位验证码">
-          <button type="submit" class="entry-btn entry-primary">登录并同步</button>
-        </form>
-        <p class="muted account-msg" id="acct-msg" role="status"></p>`;
-      const form = host.querySelector("#acct-form"), codeForm = host.querySelector("#acct-code-form"), msg = host.querySelector("#acct-msg");
-      let email = "", cooldown = 0, cdTimer = null;
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (cooldown > 0) return;
-        const btn = form.querySelector("button");
-        email = host.querySelector("#acct-email").value.trim();
-        btn.disabled = true; msg.textContent = "正在发送…";
-        try {
-          await AUTH.sendCode(email);
-          msg.textContent = "登录邮件已发往 " + email + "。请点击邮件中的登录链接；如邮件内有六位验证码，也可在下方输入。未收到时可检查垃圾邮件文件夹。";
-          codeForm.hidden = false;
-          host.querySelector("#acct-code").focus();
-          cooldown = 60;
-          btn.textContent = "重新发送（60s）";
-          cdTimer = setInterval(() => {
-            cooldown--;
-            if (cooldown <= 0) { clearInterval(cdTimer); btn.disabled = false; btn.textContent = "重新发送登录邮件"; }
-            else btn.textContent = "重新发送（" + cooldown + "s）";
-          }, 1000);
-        } catch (err) { msg.textContent = "⚠️ " + err.message; btn.disabled = false; }
-      });
-      codeForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const btn = codeForm.querySelector("button");
-        btn.disabled = true; msg.textContent = "正在登录…";
-        try {
-          await AUTH.verifyCode(email, host.querySelector("#acct-code").value);
-          clearInterval(cdTimer);
-        } catch (err) { msg.textContent = "⚠️ " + err.message; btn.disabled = false; }
-      });
-    } else {
-      host.innerHTML = `<div>
-          <h2 id="account-heading">学习账号 · ${escapeHTML(u.email)}</h2>
-          <p class="muted" id="acct-sync-status" role="status">${syncStatusText(SYNC.status())}</p>
-        </div>
-        <div class="account-actions">
-          <button type="button" id="acct-sync" class="entry-btn entry-ghost">立即同步</button>
-          <button type="button" id="acct-logout" class="entry-btn entry-ghost">退出登录</button>
-        </div>`;
-      host.querySelector("#acct-sync").addEventListener("click", async (e) => {
-        e.target.disabled = true;
-        try { await SYNC.syncNow(); } finally { if (e.target.isConnected) e.target.disabled = false; }
-      });
-      host.querySelector("#acct-logout").addEventListener("click", async () => {
-        if (confirm("退出登录？本机上的进度会保留，但不会再自动云同步。")) await AUTH.signOut();
-      });
-    }
-    if (__accountLogin.error) host.insertAdjacentHTML("afterbegin", `<p class="banner err" role="alert">${escapeHTML(__accountLogin.error)}</p>`);
-  };
-  draw();
-  if (!__acctSubscribed) {
-    __acctSubscribed = true;
-    AUTH.onChange((u) => { if (u && !__accountLogin.pending) __accountLogin.error = ""; if (document.getElementById("account-card")) mountAccountCard(); });
-    SYNC.onStatus((st) => { const el = document.getElementById("acct-sync-status"); if (el) el.textContent = syncStatusText(st); });
-  }
-}
+function mountAccountCard() { AccountMenu.mount(__accountLogin); }
 
 /* ---------- 路由 ---------- */
 function render() {
@@ -1070,7 +979,7 @@ function render() {
   if (page === "course" && parts[3]) document.getElementById("section-" + parts[3])?.focus({preventScroll:true, focusVisible:false});
   else if (page === "errors" && arg) { const target=document.getElementById("error-"+arg);target?.focus({preventScroll:true, focusVisible:false});target?.scrollIntoView({block:"start"}); }
   else if (page !== "qa") $app.querySelector("h1")?.focus({preventScroll:true, focusVisible:false});
-  if (page === "learn") mountAccountCard();
+  mountAccountCard();
   storageNotice();
 }
 /* 页面切换动画：旧页隐去 -> 渲染新页 -> 浮现 */
