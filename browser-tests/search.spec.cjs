@@ -1,9 +1,11 @@
 const {test,expect,chromium}=require('@playwright/test');
+const {isolateBackend}=require('./helpers/backend-isolation.cjs');
 const http=require('node:http'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {loadCatalog}=require('../server/catalog.cjs');
 const {createAnswerService,createApiServer}=require('../server/answer.cjs');
 const BASE='http://127.0.0.1:8766/python-learn-site/';
 let upstream,api,endpoint;
+test.beforeEach(async({context})=>isolateBackend(context));
 const listen=server=>new Promise(r=>server.listen(0,'127.0.0.1',r));
 test.beforeAll(async()=>{
  upstream=http.createServer(async(req,res)=>{
@@ -46,17 +48,17 @@ test('server-backed supplement, cancellation and failure keep local search avail
  await search(page,'伪造 LangGraph checkpoint persistence');await expect(page.locator('#search-supplement')).toBeVisible();await expect(page.locator('#qa-log img')).toHaveCount(0);await expect(page.locator('a[href="https://invented.test"]')).toHaveCount(0);
 });
 test('matching loader appears before scripts finish and honors reduced motion',async({browser})=>{
- const context=await browser.newContext({reducedMotion:'reduce',serviceWorkers:'block'}),page=await context.newPage();let release;
+ const context=await browser.newContext({reducedMotion:'reduce',serviceWorkers:'block'}),page=await context.newPage();let release;await isolateBackend(context);
  await page.clock.install();
  await page.route('**/js/app.js?*',async route=>{await new Promise(r=>release=r);await route.continue();});
  try{
-  const navigation=page.goto(BASE);await expect(page.locator('.site-loader')).toBeVisible();expect(await page.locator('.site-loader i').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+  const navigation=page.goto(BASE);await expect(page.locator('.site-loader')).toBeVisible();expect(await page.locator('.site-loader .sl-brace').first().evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
   await page.clock.fastForward(15000);await expect(page.locator('.site-loader')).toContainText('加载较慢');await expect(page.locator('.site-loader button')).toBeVisible();release();await navigation;
   await page.unrouteAll();await page.evaluate(url=>window.PYTHON_SITE_CONFIG.answerEndpoint=url,endpoint);await search(page,'等待 return 和 print');await expect(page.locator('#search-status .code-loader')).toBeVisible();expect(await page.locator('#search-status i').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');await page.locator('#search-cancel').click();
  }finally{release?.();await context.close();}
 });
 for(const width of [320,390])test(`search cards and touch flow fit ${width}px`,async({browser})=>{
- const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2}),page=await context.newPage();
+ const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2}),page=await context.newPage();await isolateBackend(context);
  try{await page.goto(BASE);await page.locator('.qa-chip').first().tap();await expect(page.locator('#search-exercises a')).not.toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   for(const element of await page.locator('#qa-send,.qa-chip,.search-run').all()){const b=await element.boundingBox();expect(b.height).toBeGreaterThanOrEqual(44);}
@@ -67,9 +69,9 @@ for(const width of [320,390])test(`search cards and touch flow fit ${width}px`,a
 test('search query and result survive a full browser restart and offline navigation',async()=>{
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'python-search-restart-'));let context;
  try{
-  context=await chromium.launchPersistentContext(profile,{headless:true,viewport:{width:1280,height:800}});let page=await context.newPage();await page.goto(BASE);await search(page,'列表和元组的区别');await ready(page);await context.close();
-  context=await chromium.launchPersistentContext(profile,{headless:true,viewport:{width:1280,height:800},offline:true});page=await context.newPage();await page.goto(BASE);await expect(page.locator('#qa-input')).toHaveValue('列表和元组的区别');await expect(page.locator('#qa-log')).toContainText('可增删改');
+  context=await chromium.launchPersistentContext(profile,{headless:true,viewport:{width:1280,height:800}});await isolateBackend(context);let page=await context.newPage();await page.goto(BASE);await search(page,'列表和元组的区别');await ready(page);await context.close();
+  context=await chromium.launchPersistentContext(profile,{headless:true,viewport:{width:1280,height:800},offline:true});await isolateBackend(context);page=await context.newPage();await page.goto(BASE);await expect(page.locator('#qa-input')).toHaveValue('列表和元组的区别');await expect(page.locator('#qa-log')).toContainText('可增删改');
   await search(page,'return 和 print 的区别');await expect(page.locator('#search-status')).toContainText('当前离线');await page.locator('#search-sources a[href="#/course/4/4.1"]').click();await page.locator('.search-return a').click();await expect(page.locator('#qa-input')).toHaveValue('return 和 print 的区别');
-  await page.locator('.nav-link[data-page="home"]').click();await expect(page.locator('#account-placeholder button')).toBeDisabled();await expect(page.locator('#account-placeholder')).toContainText('即将开放');await expect(page.locator('#account-placeholder input[type=password]')).toHaveCount(0);
+  await page.locator('.nav-link[data-page="home"]').click();await expect(page.locator('#account-card input[type=email]')).toBeVisible();await expect(page.locator('#account-card')).toContainText('发送登录邮件');await expect(page.locator('#account-card input[type=password]')).toHaveCount(0);
  }finally{await context?.close();if(path.dirname(path.resolve(profile))!==path.resolve(os.tmpdir())||!path.basename(profile).startsWith('python-search-restart-'))throw Error('Unexpected test profile');fs.rmSync(profile,{recursive:true,force:true});}
 });

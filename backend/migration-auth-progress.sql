@@ -14,6 +14,10 @@ create table if not exists public.user_progress (
 -- 2. 行级安全：用户只能读/写自己那一行
 alter table public.user_progress enable row level security;
 
+-- 2.1 表级授权：RLS 只控制"能看哪些行"，底层表权限还需显式授予登录角色，
+--     否则已登录用户访问会报 42501 permission denied（anon 角色不授权，未登录不可访问）
+grant select, insert, update on public.user_progress to authenticated;
+
 drop policy if exists "user_progress_select_own" on public.user_progress;
 create policy "user_progress_select_own" on public.user_progress
   for select using (auth.uid() = user_id);

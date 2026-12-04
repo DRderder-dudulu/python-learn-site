@@ -5,10 +5,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { JSDOM } = require('jsdom');
 const ROOT = path.resolve(__dirname, '..');
+const pages = new Set();
+test.afterEach(() => { for (const dom of pages) dom.window.close(); pages.clear(); });
 function page(hash = '#/', setup = () => {}) {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), { url: 'https://example.test/python-learn-site/' + hash, runScripts: 'outside-only' });
   const w = dom.window;
+  pages.add(dom);
+  w.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
   w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = () => {};
   w.requestIdleCallback = () => {}; w.confirm = () => true;
   vm.runInContext('const PyRunner = {ensure:async()=>{},stop:()=>{},run:async()=>({ok:true,output:"5"}),runSteps:async()=>({ok:true,output:"5"}),clearSession:async()=>{},runStmt:async()=>({ok:true,output:"",result:""}),judge:async()=>({ok:true,results:[{pass:true,name:"case"}]})};', dom.getInternalVMContext());

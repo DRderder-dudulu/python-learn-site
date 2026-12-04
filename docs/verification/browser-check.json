@@ -1,127 +1,212 @@
 {
-  "checked_at": "2026-12-02T17:43:21.793Z",
+  "checked_at": "2026-12-04T13:55:00.898Z",
   "browser": "Chromium 159.0.8154.6",
   "playwright": "1.65.1",
   "site_path": "/python-learn-site/",
   "test_environment": "Isolated desktop Chromium and mobile/touch emulation; persistent test profiles for process restart/native browser zoom",
-  "passed": 22,
+  "passed": 39,
   "failed": 0,
   "weak_network": {
     "latency_ms": 300,
     "download_kib_per_second": 256,
     "upload_kib_per_second": 128,
-    "cold_dom_ready_ms": 6013
+    "cold_dom_ready_ms": 6523
   },
   "tests": [
     {
       "title": "desktop: course → example/steps → quiz → wrong answer → correction → progress",
       "status": "passed",
-      "duration_ms": 3111
+      "duration_ms": 5113
     },
     {
       "title": "editor, playground stop/retry, project downloads and local Q&A use real UI",
       "status": "passed",
-      "duration_ms": 4793
+      "duration_ms": 8282
     },
     {
       "title": "mobile layout and touch at 320px",
       "status": "passed",
-      "duration_ms": 2734
+      "duration_ms": 4713
     },
     {
       "title": "mobile layout and touch at 360px",
       "status": "passed",
-      "duration_ms": 2662
+      "duration_ms": 4596
     },
     {
       "title": "mobile layout and touch at 390px",
       "status": "passed",
-      "duration_ms": 2803
+      "duration_ms": 4523
     },
     {
       "title": "mobile layout and touch at 768px",
       "status": "passed",
-      "duration_ms": 2664
+      "duration_ms": 4491
     },
     {
       "title": "mobile layout and touch at 844px",
       "status": "passed",
-      "duration_ms": 2643
+      "duration_ms": 5952
     },
     {
       "title": "native Chromium page zoom at 200% and 400% preserves layout and controls",
       "status": "passed",
-      "duration_ms": 4855
+      "duration_ms": 8325
     },
     {
       "title": "browser process restart preserves progress, quiz, wrong list, drafts and project checklist; offline restart works",
       "status": "passed",
-      "duration_ms": 7494
+      "duration_ms": 12898
     },
     {
       "title": "cold weak connection remains usable; blocked runtime gives recoverable failure",
       "status": "passed",
-      "duration_ms": 64946
+      "duration_ms": 66079
     },
     {
       "title": "complete offline cache can browse unseen routes, execute async and SQLite, and download materials",
       "status": "passed",
-      "duration_ms": 2909
+      "duration_ms": 4566
     },
     {
       "title": "mobile compositor zoom renders at 2x and 4x",
       "status": "passed",
-      "duration_ms": 1318
+      "duration_ms": 1080
     },
     {
       "title": "all 93 course examples complete through the actual browser Run buttons",
       "status": "passed",
-      "duration_ms": 9977
+      "duration_ms": 24948
     },
     {
       "title": "all 67 reference submissions pass through the actual browser editor and judge",
       "status": "passed",
-      "duration_ms": 11552
+      "duration_ms": 42919
     },
     {
       "title": "progress backup downloads, resets and imports through real browser controls",
       "status": "passed",
-      "duration_ms": 2486
+      "duration_ms": 3663
     },
     {
       "title": "a downloaded upgrade switches consistently and existing tabs can restart Python offline",
       "status": "passed",
-      "duration_ms": 7198
+      "duration_ms": 10573
+    },
+    {
+      "title": "mail link exposes a real pending state then opens the signed-in learning center",
+      "status": "passed",
+      "duration_ms": 926
+    },
+    {
+      "title": "expired link restores the email form and shows the error in the account card",
+      "status": "passed",
+      "duration_ms": 851
+    },
+    {
+      "title": "login timeout is recoverable without retaining callback tokens",
+      "status": "passed",
+      "duration_ms": 605
+    },
+    {
+      "title": "email and optional OTP flow synchronizes and autosave keeps an unchecked section removed",
+      "status": "passed",
+      "duration_ms": 7471
+    },
+    {
+      "title": "transient sync failure retries once and logout stops a pending retry",
+      "status": "passed",
+      "duration_ms": 1300
+    },
+    {
+      "title": "restored browser session merges cloud progress after a complete process restart",
+      "status": "passed",
+      "duration_ms": 3168
+    },
+    {
+      "title": "account form fits a 320px touch viewport",
+      "status": "passed",
+      "duration_ms": 1346
+    },
+    {
+      "title": "account form fits a 390px touch viewport",
+      "status": "passed",
+      "duration_ms": 1354
     },
     {
       "title": "search → exact knowledge → exercise → run → return completes in a real browser",
       "status": "passed",
-      "duration_ms": 3371
+      "duration_ms": 7561
     },
     {
       "title": "server-backed supplement, cancellation and failure keep local search available",
       "status": "passed",
-      "duration_ms": 2639
+      "duration_ms": 3107
     },
     {
       "title": "matching loader appears before scripts finish and honors reduced motion",
       "status": "passed",
-      "duration_ms": 624
+      "duration_ms": 797
     },
     {
       "title": "search cards and touch flow fit 320px",
       "status": "passed",
-      "duration_ms": 1857
+      "duration_ms": 2887
     },
     {
       "title": "search cards and touch flow fit 390px",
       "status": "passed",
-      "duration_ms": 1929
+      "duration_ms": 2806
     },
     {
       "title": "search query and result survive a full browser restart and offline navigation",
       "status": "passed",
-      "duration_ms": 4766
+      "duration_ms": 6363
+    },
+    {
+      "title": "logout updates every open tab and prevents later autosave under the old account",
+      "status": "passed",
+      "duration_ms": 5414
+    },
+    {
+      "title": "clock works without browser storage and can finish a focus interval",
+      "status": "passed",
+      "duration_ms": 1250
+    },
+    {
+      "title": "touch clock stays compact and its open panel can scroll with a finger",
+      "status": "passed",
+      "duration_ms": 2023
+    },
+    {
+      "title": "expanded clock drags from the whole title bar with mouse",
+      "status": "passed",
+      "duration_ms": 2030
+    },
+    {
+      "title": "expanded clock drags from the whole title bar with touch",
+      "status": "passed",
+      "duration_ms": 1913
+    },
+    {
+      "title": "leaving feedback before its response arrives does not change the next page or throw",
+      "status": "passed",
+      "duration_ms": 864
+    },
+    {
+      "title": "feedback does not send duplicates and succeeds when cooldown storage is blocked",
+      "status": "passed",
+      "duration_ms": 566
+    },
+    {
+      "title": "search uses the Supabase bridge without inventing legacy response citations",
+      "status": "passed",
+      "duration_ms": 520
+    },
+    {
+      "title": "return to search scrolls and focuses the saved answer",
+      "status": "passed",
+      "duration_ms": 1376
     }
   ]
 }

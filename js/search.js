@@ -2,10 +2,23 @@
 const SearchUI=(()=>{
  const KEY='pyxst.search.v1';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let catalog,state={draft:'',question:'',model:null},active=null,host=null,storageFailed=false;
+ let catalog,state={draft:'',question:'',model:null},active=null,host=null,storageFailed=false,mountVersion=0;
  try{const raw=localStorage.getItem(KEY);if(raw&&raw.length<60000){const saved=JSON.parse(raw);if(saved&&typeof saved.question==='string'&&saved.question.length<=4000)state={draft:typeof saved.draft==='string'?saved.draft.slice(0,4000):saved.question,question:saved.question,model:saved.model||null};}}catch{storageFailed=true;}
  function engine(){return catalog||(catalog=SearchCore.create({course:COURSE,topics:CHEATSHEET_ALL,exercises:EXERCISES,errors:ERRORS}));}
- function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{storageFailed=true;}const note=host?.querySelector('#search-persistence');if(note)note.textContent=storageFailed?'此浏览器无法保存搜索记录；当前页面仍可使用。':'搜索记录保存在本机，可随时清除。';}
+ function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{storageFailed=true;}const note=host?.querySelector('#search-persistence');if(note)note.textContent=storageFailed?'此浏览器无法保存搜索记录；当前页面仍可使用。':'本机搜索记录可清除。使用站内 AI 时，问题会发送到服务器并记录。';}
+ const hasSiteAI=()=>window.PYTHON_SITE_CONFIG?.supabaseAI!==false&&typeof BACKEND!=='undefined'&&BACKEND.ready();
+ async function askSiteAI(question,sources,signal){
+  const response=await BACKEND.llmAsk(question,sources.map(d=>({id:d.id,title:d.title,kind:d.kind,body:d.body,code:d.code})),{signal});
+  const data=response.data;
+  if(response.status>=400||!data?.ok){
+   const message=['llm_disabled','disabled'].includes(data?.error)?'站内 AI 尚未启用，本次保留站内检索结果。':response.status===429||data?.error==='rate_limited'?'AI 请求较多，请稍后重试；站内结果已保留。':'AI 服务暂不可用，站内结果已保留。';
+   throw Object.assign(new Error(message),{userMessage:message});
+  }
+  if(data.answer&&typeof data.answer==='object')return data.answer;
+  if(typeof data.answer!=='string'||!data.answer.trim()||data.answer.length>24000)throw Error('回答格式异常');
+  try{const parsed=JSON.parse(data.answer);if(parsed&&!Array.isArray(parsed)&&typeof parsed==='object'&&('answer' in parsed||'supplement' in parsed))return parsed;}catch{}
+  return {answer:'',supplement:data.answer,sourceIds:[],unverified:true};
+ }
  const loading=label=>`<span class="code-loader" aria-hidden="true"><span>{</span><i></i><span>}</span></span><span>${esc(label)}</span>`;
  function status(message,busy=false){const el=host?.querySelector('#search-status');if(el){el.innerHTML=busy?loading(message):esc(message);el.classList.toggle('is-loading',busy);}host?.querySelector('#search-form')?.setAttribute('aria-busy',String(busy));const send=host?.querySelector('#qa-send');if(send)send.disabled=busy;const cancel=host?.querySelector('#search-cancel');if(cancel)cancel.hidden=!busy;}
  function localReply(question,result){
@@ -22,10 +35,10 @@ const SearchUI=(()=>{
   if(!reply||typeof reply!=='object')throw Error('回答格式异常');
   let answer=typeof reply.answer==='string'?reply.answer.slice(0,12000):'',supplement=typeof reply.supplement==='string'?reply.supplement.slice(0,12000):'';
   const allowed=new Set(result.sources.map(d=>d.id));
-  const sourceIds=[...new Set(Array.isArray(reply.sourceIds)?reply.sourceIds:[])].filter(id=>allowed.has(id));
+  const sourceIds=reply.unverified===true?[]:[...new Set(Array.isArray(reply.sourceIds)?reply.sourceIds:[])].filter(id=>allowed.has(id));
   if(!sourceIds.length){supplement=[answer,supplement].filter(Boolean).join('\n\n');answer='';}
   if(!answer&&!supplement)throw Error('没有收到有效回答');
-  return {answer,supplement,sourceIds:answer?sourceIds:[]};
+  return {answer,supplement,sourceIds:answer?sourceIds:[],unverified:reply.unverified===true};
  }
  function knowledgeCard(d){return `<a class="search-link-card" href="${esc(d.url)}"><span class="search-kind">${d.kind==='course'?'课程小节':d.kind==='error'?'报错解析':'知识速查'}</span><strong>${esc(d.title)}</strong><span class="search-link-hint">打开查看</span></a>`;}
  function draw(){
@@ -38,7 +51,7 @@ const SearchUI=(()=>{
   const related=result.related.filter(d=>!usedIds.has(d.id)).slice(0,3);
   log.innerHTML=`<section class="card search-answer" aria-labelledby="answer-heading"><p class="search-eyebrow">${state.model?'AI 整理':'站内资料整理'}</p><h2 id="answer-heading">${esc(state.question)}</h2>
    ${reply.answer?`<div class="answer-prose">${QA.renderMd(reply.answer)}</div>`:''}
-   ${reply.supplement?`<section id="search-supplement" class="model-supplement"><h3>大模型知识补充</h3><p class="muted">以下内容来自模型已有知识，本站资料未充分覆盖；可结合示例验证。</p><div class="answer-prose">${QA.renderMd(reply.supplement)}</div></section>`:''}
+   ${reply.supplement?`<section id="search-supplement" class="model-supplement"><h3>${reply.unverified?'AI 回答（引用未核验）':'大模型知识补充'}</h3><p class="muted">${reply.unverified?'当前接口未返回可核验的引用，相关站内资料请见下方卡片。':'以下内容来自模型已有知识，本站资料未充分覆盖；可结合示例验证。'}</p><div class="answer-prose">${QA.renderMd(reply.supplement)}</div></section>`:''}
    <section id="search-sources"><h3>本次回答依据</h3>${used.length?`<div class="search-card-grid">${used.map(knowledgeCard).join('')}</div>`:'<p class="muted">本次没有引用站内资料。</p>'}</section>
    </section>
    <section id="search-related" aria-labelledby="related-heading"><h2 id="related-heading">继续了解</h2><p class="muted">以下是相关知识，未必被本次回答引用。</p>${related.length?`<div class="search-card-grid">${related.map(knowledgeCard).join('')}</div>`:'<p class="muted">暂未找到相关站内知识。</p>'}</section>
@@ -61,14 +74,17 @@ const SearchUI=(()=>{
   if(result.intent==='exercises'){status('练习已整理。题目页可按需查看提示与参考答案。');return;}
   const endpoint=window.PYTHON_SITE_CONFIG?.answerEndpoint;
   const personal=Boolean(settings.enabled&&settings.key);
+  const siteAI=!personal&&!endpoint&&hasSiteAI();
   if(navigator.onLine===false){status('当前离线，已使用站内资料。联网后可重新搜索获取 AI 补充。');return;}
-  if(!endpoint&&!personal){status('站内检索已完成。AI 补充服务等待站长连接。');return;}
+  if(!endpoint&&!personal&&!siteAI){status('站内检索已完成。AI 补充服务等待站长连接。');return;}
+  if(siteAI&&q.length>500){status('当前站内 AI 接口最多处理 500 字；问题已保留，可缩短后重试。');return;}
   const request={controller:new AbortController(),timer:null};active=request;
   request.timer=setTimeout(()=>{if(active===request)cancel('AI 回答等待超时，站内结果已保留；可重新搜索。');},30000);
   status(result.sources.length?'已找到站内资料，正在生成 AI 回答…':'站内资料不足，正在请求大模型知识补充…',true);
   try{
    let reply;
    if(personal)reply=await QA.askStructured(q,result.sources,{signal:request.controller.signal});
+   else if(siteAI)reply=await askSiteAI(q,result.sources,request.controller.signal);
    else{
     const url=new URL(endpoint,location.href);
     if(url.protocol!=='https:'&&!(url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname)))throw Error('智能服务地址需要 HTTPS');
@@ -78,11 +94,11 @@ const SearchUI=(()=>{
    }
    if(active!==request||!host?.isConnected)return;
    state.model=normalizeReply(reply,result);persist();draw();status('回答已整理，可查看依据或开始练习。');
-  }catch{if(active===request)status('AI 补充暂时不可用，已保留站内检索结果；可重新搜索。');}
+  }catch(error){if(active===request)status(error.userMessage||'AI 补充暂时不可用，已保留站内检索结果；可重新搜索。');}
   finally{if(active===request){active=null;clearTimeout(request.timer);const message=host?.querySelector('#search-status')?.textContent||'';status(message);}}
  }
- function mount(root){
-  dispose();host=root;
+ function mount(root,{focusAnswer=false}={}){
+  dispose();host=root;const version=++mountVersion;
   host.innerHTML=`<section class="search-hero"><p class="search-eyebrow">PYTHON 新手学堂</p><h1>Python 智能搜索</h1><p class="search-lead">把不懂的，变成下一步。</p><p class="muted">问知识、贴代码、查报错。先理解，再跳到相关课程和练习。</p>
    <form id="search-form" class="card search-composer"><label for="qa-input">你的 Python 问题</label><textarea id="qa-input" rows="3" maxlength="4000" placeholder="例如：return 和 print 有什么区别？给我一道练习" aria-describedby="search-help" spellcheck="false">${esc(state.draft)}</textarea><div class="search-actions"><span id="search-help" class="muted">Enter 搜索 · Shift + Enter 换行</span><button id="search-cancel" type="button" hidden>停止生成</button><button id="qa-send" class="run-btn" type="submit">开始搜索</button></div>
    <div id="search-status" class="search-status" role="status" aria-live="polite"></div></form>
@@ -97,9 +113,10 @@ const SearchUI=(()=>{
   host.querySelector('#search-cancel').addEventListener('click',()=>cancel());
   host.querySelector('#search-clear').addEventListener('click',()=>{cancel('');state={draft:'',question:'',model:null};input.value='';persist();draw();status('搜索记录已清除。');input.focus();});
   draw();persist();
-  status(state.question?'已恢复上次搜索，可继续学习或修改问题。':window.PYTHON_SITE_CONFIG?.answerEndpoint?'站内资料优先，覆盖不足时由 AI 补充。':'站内搜索可直接使用；AI 补充等待站长连接服务。');
+  status(state.question?'已恢复上次搜索，可继续学习或修改问题。':window.PYTHON_SITE_CONFIG?.answerEndpoint||hasSiteAI()?'站内资料优先，AI 服务可用时提供补充。':'站内搜索可直接使用；AI 补充等待站长连接服务。');
+  if(focusAnswer&&state.question)queueMicrotask(()=>{if(host!==root||version!==mountVersion)return;const heading=root.querySelector('#answer-heading');heading?.setAttribute('tabindex','-1');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'start'});});
  }
- function dispose(){if(active)cancel();host=null;}
- function returnLink(){return state.question?`<aside class="search-return"><a href="#/">返回搜索结果</a><span>${esc(state.question)}</span></aside>`:'';}
+ function dispose(){if(active)cancel();host=null;mountVersion++;}
+ function returnLink(){return state.question?`<aside class="search-return"><a href="#/qa">返回搜索结果</a><span>${esc(state.question)}</span></aside>`:'';}
  return {mount,dispose,returnLink};
 })();

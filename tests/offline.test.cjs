@@ -20,6 +20,15 @@ test('offline manifest only contains files present in the published source',()=>
  const context=vm.createContext({self:{}});vm.runInContext(fs.readFileSync(path.join(root,'offline-manifest.js'),'utf8'),context);
  for(const resource of context.self.OFFLINE_FILES){const pathname=resource.split('?')[0];assert.ok(published.has(pathname==='./'?'index.html':pathname),resource+' is absent from deployable source');}
 });
+test('offline manifest contains the exact versioned Worker and engine requested by the runner',()=>{
+ const root=path.resolve(__dirname,'..'),context=vm.createContext({self:{}});
+ vm.runInContext(fs.readFileSync(path.join(root,'offline-manifest.js'),'utf8'),context);
+ const runner=fs.readFileSync(path.join(root,'js/pyrunner.js'),'utf8'),worker=fs.readFileSync(path.join(root,'js/pyworker.js'),'utf8');
+ const workerURL=runner.match(/new URL\('([^']*pyworker\.js[^']*)'/)[1];
+ const engineURL=worker.match(/importScripts\('([^']*pyengine\.js[^']*)'/)[1];
+ assert.ok(context.self.OFFLINE_FILES.includes('js/'+workerURL),workerURL);
+ assert.ok(context.self.OFFLINE_FILES.includes('js/'+engineURL),engineURL);
+});
 
 test('an active offline release never mixes freshly deployed HTML with an old cache',async()=>{
  const h=harness();await h.wait('install');h.newHTML('<h1>future release</h1>');const response=await h.get('');assert.match(await response.text(),/Python 新手学堂/);

@@ -1,5 +1,7 @@
 # v2.7 浏览器与网络验收
 
+此文件保留历史 v2.7 的验收范围；当前版本见 [v3.2.1 发布验收](release-v3.2.1.md)，历史补丁见 [修订 2 验收](web-bugfixes-v3.2.1-r2.md) 和 [账号验收](account-v3.2.1.md)。同目录机器记录和截图随最近完整运行更新。
+
 日期：2026-12-03（北京时间）。验收对象是本 PR 的源代码，在与 GitHub Pages 相同的 `/python-learn-site/` 子路径部署；不操作个人日常浏览器。
 
 使用独立 Chromium 159.0.8154.6 / Playwright 1.65.1。完整运行状态与每项耗时见 [browser-check.json](browser-check.json)，逐条外链结果见 [link-check.json](link-check.json)。GitHub 自动检查会再次执行浏览器测试，并保存截图与失败追踪。

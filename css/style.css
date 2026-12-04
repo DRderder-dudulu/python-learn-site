@@ -217,16 +217,16 @@ pre.cm-s-material-darker { background: var(--code-bg); }
 .tmr-flash { animation: tmrFlash .5s ease 6; }
 @keyframes tmrFlash { 50% { background: var(--accent-bg); } }
 @media (max-width: 640px) {
-  #pyx-clock-widget { right: 10px; bottom: 10px; left: 10px; }
-  .cw-mini { width: fit-content; margin-left: auto; padding: 14px 20px; }
-  .cw-mini-clock svg { height: 72px; }
-  .cw-full { width: auto; max-height: 66vh; }
+  #pyx-clock-widget { right: 10px; bottom: 10px; left: auto; width: fit-content; max-width: calc(100vw - 20px); }
+  .cw-mini { width: fit-content; margin-left: auto; padding: 10px 14px; }
+  .cw-mini-clock svg { height: 28px; }
+  .cw-full { width: min(324px, calc(100vw - 20px)); max-height: 66vh; }
 }
 
 /* 时钟 widget：拖拽移动 + 隐藏唤回 */
 .cw-mini { touch-action: none; }
-.cw-full { touch-action: none; }
-.cw-full-head { cursor: grab; }
+.cw-full { touch-action: pan-y; }
+.cw-full-head { cursor: grab; touch-action: none; user-select: none; }
 #pyx-clock-widget.cw-dragging { cursor: grabbing; }
 #pyx-clock-widget.cw-dragging .cw-mini,
 #pyx-clock-widget.cw-dragging .cw-full,
@@ -316,6 +316,8 @@ label { font-weight:500; }
 /* Coarse-pointer devices need larger navigation and checkbox labels, including tablets. */
 @media (pointer: coarse) {
   button, a.go-btn { min-height:44px; min-width:44px; }
+  .cw-full-head button, #pyx-clock-handle { min-height:44px; min-width:44px; }
+  .tmr-settings input[type="number"] { min-height:44px; font-size:16px; }
   .nav-link, nav .logo { display:inline-flex; align-items:center; min-height:44px; box-sizing:border-box; }
   .project-check { min-height:44px; box-sizing:border-box; }
   input[type="text"], input[type="password"], .filter-input, .qa-input-row input { font-size:16px; }

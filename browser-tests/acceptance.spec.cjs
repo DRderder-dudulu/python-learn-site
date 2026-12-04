@@ -1,11 +1,13 @@
 const {test,expect,chromium}=require('@playwright/test');
+const {isolateBackend}=require('./helpers/backend-isolation.cjs');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 function removeFixture(dir,prefix){if(path.dirname(path.resolve(dir))!==path.resolve(os.tmpdir())||!path.basename(dir).startsWith(prefix))throw new Error('Unexpected test cleanup path');fs.rmSync(dir,{recursive:true,force:true});}
 const BASE='http://127.0.0.1:8766/python-learn-site/';
+const RELEASE='v'+require('../package.json').version;
 test.beforeAll(async({browser})=>console.log('Chromium version:',browser.version()));
 const GOOD='def greet(name):\n    return f"你好，{name}！"\n';
 async function edit(page,code){await page.locator('.CodeMirror').click();await page.keyboard.press('ControlOrMeta+a');await page.keyboard.insertText(code);}
-async function navigate(page,route){await page.goto(BASE+route);await expect(page.locator('#app')).not.toBeEmpty();}
+async function navigate(page,route){await isolateBackend(page.context());await page.goto(BASE+route);await expect(page.locator('#app')).not.toBeEmpty();}
 async function ready(page){await expect(page.locator('#network-status')).toContainText('离线资源已准备',{timeout:60000});}
 async function noOverflow(page){const result=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth}));expect(result.scroll,JSON.stringify(result)).toBeLessThanOrEqual(result.width+1);}
 
@@ -111,9 +113,9 @@ test('a downloaded upgrade switches consistently and existing tabs can restart P
  for(const file of files){const target=path.join(folder,file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(path.join(source,file),target);}
  const server=createServer(folder,files);await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+server.address().port+'/python-learn-site/';const context=await browser.newContext();
  try{const old=await context.newPage();await old.goto(base+'#/playground');await ready(old);await edit(old,'print(11)');await old.locator('#pg-whole').click();await expect(old.locator('#repl-history .output').last()).toHaveText('11');
- for(const file of ['index.html','js/app.js','js/pyrunner.js','js/pyworker.js','offline-manifest.js']){const target=path.join(folder,file);fs.writeFileSync(target,fs.readFileSync(target,'utf8').replaceAll('?v=2.7','?v=99.0').replace('release: "v2.7"','release: "v99.0"').replace(/self.OFFLINE_VERSION="[^"\n]+"/,'self.OFFLINE_VERSION="upgrade-test"'));}
+ for(const file of ['index.html','js/app.js','js/pyrunner.js','js/pyworker.js','offline-manifest.js']){const target=path.join(folder,file);fs.writeFileSync(target,fs.readFileSync(target,'utf8').replaceAll('?v='+RELEASE.slice(1),'?v=99.0').replace('release: "'+RELEASE+'"','release: "v99.0"').replace(/self.OFFLINE_VERSION="[^"\n]+"/,'self.OFFLINE_VERSION="upgrade-test"'));}
  await old.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});await expect(old.locator('#update-notice')).toBeVisible({timeout:60000});
- const updated=await context.newPage();await updated.goto(base+'#/playground');await expect(updated.locator('.site-meta')).toContainText('v2.7');await expect(updated.locator('#apply-update')).toBeVisible();await updated.locator('#apply-update').click();await expect(updated.locator('.site-meta')).toContainText('v99.0');await ready(updated);
+ const updated=await context.newPage();await updated.goto(base+'#/playground');await expect(updated.locator('.site-meta')).toContainText(RELEASE);await expect(updated.locator('#apply-update')).toBeVisible();await updated.locator('#apply-update').click();await expect(updated.locator('.site-meta')).toContainText('v99.0');await ready(updated);
  await context.setOffline(true);const cdp=await context.newCDPSession(old);await cdp.send('Network.clearBrowserCache');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
  await edit(old,'while True:\n    pass');await old.locator('#pg-whole').click();await old.locator('#pg-stop').click();await expect(old.locator('#pg-whole')).toBeEnabled();await edit(old,'print(22)');await old.locator('#pg-whole').click();await expect(old.locator('#repl-history .output').last()).toHaveText('22',{timeout:60000});
  await edit(updated,'print(33)');await updated.locator('#pg-whole').click();await expect(updated.locator('#repl-history .output').last()).toHaveText('33',{timeout:60000});

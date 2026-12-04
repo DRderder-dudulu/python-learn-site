@@ -61,7 +61,12 @@
   };
 
   function todayKey() { var d = new Date(); return "pyx.pomo." + d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
-  function pomoToday() { return +(localStorage.getItem(todayKey()) || 0); }
+  var pomoCounts = Object.create(null);
+  function pomoToday() {
+    var key = todayKey(), saved = 0;
+    try { saved = Number(localStorage.getItem(key)) || 0; } catch (e) {}
+    return Math.max(Number.isFinite(saved) && saved >= 0 ? saved : 0, pomoCounts[key] || 0);
+  }
 
   var timer = null, root = null, handle = null;
 
@@ -85,7 +90,9 @@
   function pomoAdvance() {
     var p = S.pomo;
     if (p.phase === "work") {
-      localStorage.setItem(todayKey(), String(pomoToday() + 1));
+      var key = todayKey(), count = pomoToday() + 1;
+      pomoCounts[key] = count;
+      try { localStorage.setItem(key, String(count)); } catch (e) {}
       p.phase = "break"; beep(3, 660);
     } else { p.phase = "work"; beep(2, 880); }
     p.remainMs = pomoPhaseMs(p.phase);
@@ -379,7 +386,7 @@
         '<div class="cw-mini-clock" id="cw-mini-clock"></div>' +
       '</div>' +
       '<div class="cw-full" id="cw-full" role="dialog" aria-label="时钟与专注工具" hidden>' +
-        '<div class="cw-full-head"><span>⏱ 时钟与专注</span><span class="cw-head-btns">' +
+        '<div class="cw-full-head" title="按住标题栏拖动时钟"><span>⏱ 时钟与专注</span><span class="cw-head-btns">' +
           '<button id="cw-hide" aria-label="隐藏时钟" title="隐藏时钟（点右下角小圆点唤回）">–</button>' +
           '<button id="cw-collapse" aria-label="收起" title="收起">×</button></span></div>' +
         '<div class="clk-date" id="clk-date"></div>' +
@@ -399,7 +406,7 @@
     root.querySelector("#cw-collapse").addEventListener("click", function () { setExpanded(false); });
     root.querySelector("#cw-hide").addEventListener("click", function () { setHidden(true); });
     makeDraggable(mini);
-    makeDraggable(root.querySelector(".cw-full-head > span")); /* 展开态只拖标题行，不误触按钮/输入 */
+    makeDraggable(root.querySelector(".cw-full-head")); /* 整行标题可拖动，按钮由 makeDraggable 排除；正文保留滚动。 */
 
     /* 隐藏态的唤回把手：右下角小圆点，仅在隐藏时出现 */
     handle = document.createElement("button");

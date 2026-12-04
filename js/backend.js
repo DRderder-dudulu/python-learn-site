@@ -13,25 +13,52 @@ const BACKEND = (() => {
     apikey: SUPABASE_ANON_KEY,
     Authorization: "Bearer " + SUPABASE_ANON_KEY,
   });
+  async function requestJSON(url, options, { signal, timeout = 15000 } = {}) {
+    const controller = new AbortController();
+    let abort, timedOut = false;
+    const cancel = () => controller.abort();
+    const cancelled = new Promise((resolve, reject) => {
+      abort = () => reject(new Error("请求已取消"));
+      controller.signal.addEventListener("abort", abort, { once: true });
+    });
+    const timer = setTimeout(() => { timedOut = true; cancel(); }, timeout);
+    if (signal?.aborted) cancel(); else signal?.addEventListener("abort", cancel, { once: true });
+    try {
+      return await Promise.race([cancelled, (async () => {
+        if (controller.signal.aborted) throw new Error("请求已取消");
+        const response = await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+        const text = await response.text();
+        if (text.length > 4000000) throw new Error("接口返回内容过长");
+        return { status: response.status, ok: response.ok, data: text ? JSON.parse(text) : null };
+      })()]);
+    } catch (error) {
+      throw new Error(timedOut ? "请求超时，请稍后重试" : signal?.aborted ? "请求已取消" : "服务连接失败，请稍后重试");
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", cancel);
+      controller.signal.removeEventListener("abort", abort);
+    }
+  }
 
   async function rest(path, method = "GET", body) {
-    const r = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+    const r = await requestJSON(SUPABASE_URL + "/rest/v1/" + path, {
       method, headers: H(),
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (!r.ok) { const t = await r.text().catch(() => ""); throw new Error("rest " + r.status + " " + t.slice(0, 120)); }
-    const t = await r.text();
-    return t ? JSON.parse(t) : null;
+    if (!r.ok) {
+      const limited = r.status === 429 || String(r.data?.message || "").includes("rate_limited");
+      throw Object.assign(new Error(limited ? "rate_limited" : "rest " + r.status), { status: r.status });
+    }
+    return r.data;
   }
 
-  async function call(payload) {
-    const r = await fetch(FN(), {
+  async function call(payload, options) {
+    const r = await requestJSON(FN(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-    });
-    const data = await r.json().catch(() => null);
-    return { status: r.status, data: data || {} };
+    }, options);
+    return { status: r.status, data: r.data || {} };
   }
 
   /* ---- 意见箱（匿名直插直读，RLS 已禁改删） ---- */
@@ -50,7 +77,7 @@ const BACKEND = (() => {
   const kbList = () => rest("kb_items?select=id,title,cat,tags,kind,body,ts&order=ts.desc&limit=500");
 
   /* ---- 站内 AI（函数中转，key 不出后端） ---- */
-  const llmAsk = (question, ctx) => call({ action: "llm_ask", question, ctx });
+  const llmAsk = (question, ctx, { signal } = {}) => call({ action: "llm_ask", question, ctx }, { signal, timeout: 25000 });
 
   /* ---- 管理端（密码只存 sessionStorage，关标签页即失效） ---- */
   const admin = (action, extra, pass) => call(Object.assign({ action, pass }, extra || {}));

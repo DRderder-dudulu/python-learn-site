@@ -23,7 +23,7 @@
 .entry-ghost{background:var(--card);color:var(--primary-deep);border:1.5px solid var(--border)}
 .entry-ghost:hover{border-color:var(--primary);color:var(--primary-deep);background:color-mix(in srgb, var(--primary) 6%, var(--card));transform:translateY(-2px)}
 .search-answer{margin-top:28px;border-top:3px solid var(--primary)}
-.search-answer h2{font-size:1.35rem;overflow-wrap:anywhere}
+.search-answer h2{font-size:1.35rem;overflow-wrap:anywhere;scroll-margin-top:90px}
 .answer-prose{overflow-wrap:anywhere;line-height:1.9}
 .answer-prose pre{white-space:pre;overflow-x:auto;max-width:100%;box-sizing:border-box}
 .search-run{min-height:44px;color:var(--primary);margin:0 0 16px}

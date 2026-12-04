@@ -7,9 +7,25 @@ const AUTH = (() => {
   const SUPABASE_ANON_KEY = "sb_publishable_g1dD4JbO8i-hOqEP7Tatrg_H1FloyTc"; // 与 backend.js 保持一致
   const SKEY = "pyx.auth.v1";
   const REFRESH_AHEAD = 300; // 到期前 5 分钟续期
+  const REQUEST_TIMEOUT = 15000;
 
   const ready = () => !!(SUPABASE_URL && SUPABASE_ANON_KEY);
   const api = (path) => SUPABASE_URL + "/auth/v1" + path;
+  async function request(url, options = {}) {
+    const controller = new AbortController();
+    let abort;
+    const cancelled = new Promise((resolve, reject) => { abort = () => reject(new Error("验证等待超时")); controller.signal.addEventListener("abort", abort, { once: true }); });
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+    try {
+      return await Promise.race([cancelled, (async () => {
+        const response = await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+        const data = await response.json();
+        return { ok: response.ok, status: response.status, data };
+      })()]);
+    }
+    catch (error) { throw new Error(controller.signal.aborted ? "验证等待超时，请检查网络后重试" : "网络不通，请检查网络后重试"); }
+    finally { clearTimeout(timer); controller.signal.removeEventListener("abort", abort); }
+  }
 
   /* ---- 会话读写 ---- */
   function readSession() {
@@ -24,6 +40,9 @@ const AUTH = (() => {
       if (s) localStorage.setItem(SKEY, JSON.stringify(s));
       else localStorage.removeItem(SKEY);
     } catch (e) { /* 存储被禁用时仅本次会话有效 */ }
+    applySession(s);
+  }
+  function applySession(s) {
     session = s;
     listeners.forEach((cb) => { try { cb(user()); } catch (e) { /* 忽略 */ } });
   }
@@ -31,9 +50,16 @@ const AUTH = (() => {
   let session = readSession();
   const listeners = [];
   let refreshing = null; // 并发去重
+  let refreshingFor = null;
 
   const user = () => (session ? { email: session.email, userId: session.user_id } : null);
   const onChange = (cb) => { listeners.push(cb); };
+  window.addEventListener("storage", event => {
+    if (event.key !== SKEY && event.key !== null) return;
+    try { if (event.storageArea && event.storageArea !== localStorage) return; } catch { return; }
+    const next = readSession();
+    if (JSON.stringify(next) !== JSON.stringify(session)) applySession(next);
+  });
 
   /* ---- 底层请求 ---- */
   async function post(path, body, token) {
@@ -41,11 +67,11 @@ const AUTH = (() => {
     if (token) headers.Authorization = "Bearer " + token;
     let r;
     try {
-      r = await fetch(api(path), { method: "POST", headers, body: JSON.stringify(body) });
+      r = await request(api(path), { method: "POST", headers, body: JSON.stringify(body) });
     } catch (e) {
       throw new Error("网络不通，请检查网络后重试");
     }
-    const data = await r.json().catch(() => ({}));
+    const data = r.data;
     if (!r.ok) {
       const raw = data.error_description || data.msg || data.message || "";
       let msg = "操作失败（" + r.status + "）";
@@ -74,7 +100,8 @@ const AUTH = (() => {
   async function sendCode(email) {
     email = String(email || "").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("请输入正确的邮箱地址");
-    await post("/otp", { email, options: { shouldCreateUser: true } });
+    const redirectTo = new URL("./", location.href).href;
+    await post("/otp?redirect_to=" + encodeURIComponent(redirectTo), { email, create_user: true });
     return email;
   }
 
@@ -93,24 +120,29 @@ const AUTH = (() => {
     if (!session) return null;
     const now = Math.floor(Date.now() / 1000);
     if (session.expires_at - now > REFRESH_AHEAD) return session;
-    if (refreshing) return refreshing;
+    if (refreshing && refreshingFor === session) return refreshing;
+    const previous = session;
+    refreshingFor = previous;
     refreshing = (async () => {
       try {
-        const r = await fetch(api("/token?grant_type=refresh_token"), {
+        const r = await request(api("/token?grant_type=refresh_token"), {
           method: "POST",
           headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
-          body: JSON.stringify({ refresh_token: session.refresh_token }),
+          body: JSON.stringify({ refresh_token: previous.refresh_token }),
         });
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok || !data.access_token) { writeSession(null); return null; } // 续期失败当作已登出
+        const data = r.data;
+        if (session !== previous) return session?.user_id === previous.user_id ? getSession() : null;
+        if ([408, 429].includes(r.status) || r.status >= 500) throw Object.assign(new Error("登录服务暂不可用，请稍后重试"), { retryable: true });
+        if (!r.ok || !data.access_token) { writeSession(null); return null; }
         const next = toSession(data);
-        if (!next.email) next.email = session.email;
+        if (!next.email) next.email = previous.email;
         writeSession(next);
         return next;
       } catch (e) {
-        return session; // 网络抖动：沿用旧会话，下次再续
+        if (session !== previous) return session?.user_id === previous.user_id ? getSession() : null;
+        throw Object.assign(e, { retryable: true }); // Keep the session on temporary failures.
       } finally {
-        refreshing = null;
+        if (refreshingFor === previous) { refreshing = null; refreshingFor = null; }
       }
     })();
     return refreshing;
@@ -130,10 +162,17 @@ const AUTH = (() => {
   /* ---- 邮件 Magic Link 登录：Supabase 默认邮件只给链接不给 6 位码，
    * 点击后跳到本站并带令牌，这里解析建会话。支持两种形态：
    *   #access_token=...&refresh_token=...（implicit）  与  ?token_hash=...&type=...（PKCE） ---- */
+  function hasRedirect() {
+    const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+    const query = new URLSearchParams(location.search);
+    return ["access_token", "token_hash", "error"].some(key => hash.has(key) || query.has(key));
+  }
   async function handleRedirect() {
     const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
     const queryParams = new URLSearchParams(location.search);
-    const clean = () => history.replaceState(null, "", location.pathname + "#/");
+    const clean = () => history.replaceState(null, "", location.pathname + "#/learn");
+    // Capture first, then remove one-time credentials even if verification fails.
+    if (hasRedirect()) clean();
     const errText = hashParams.get("error_description") || queryParams.get("error_description");
     if (hashParams.get("error") || queryParams.get("error")) {
       clean();
@@ -141,8 +180,8 @@ const AUTH = (() => {
     }
     if (hashParams.get("access_token")) {
       const token = hashParams.get("access_token");
-      const r = await fetch(api("/user"), { headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + token } });
-      const u = await r.json().catch(() => ({}));
+      const r = await request(api("/user"), { headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + token } });
+      const u = r.data;
       if (!r.ok || !u.id) { clean(); throw new Error("登录链接已失效，请重新发送"); }
       writeSession({
         access_token: token,
@@ -203,5 +242,5 @@ const AUTH = (() => {
     }
   }
 
-  return { ready, user, onChange, sendCode, verifyCode, getSession, authHeaders, signOut, handleRedirect, signInWithTokenHash, SUPABASE_URL };
+  return { ready, user, onChange, sendCode, verifyCode, getSession, authHeaders, signOut, hasRedirect, handleRedirect, signInWithTokenHash, SUPABASE_URL };
 })();

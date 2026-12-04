@@ -1,0 +1,11 @@
+{
+  "checked_on": "2026-12-04",
+  "url": "https://drderder-dudulu.github.io/python-learn-site/",
+  "public_release": "v3.2",
+  "feedback_navigation_errors": [
+    "Cannot set properties of null (setting 'innerHTML')"
+  ],
+  "backend_intercepted": true,
+  "production_mutations": false,
+  "note": "Read-only Chromium probe; feedback request was intercepted and released after navigating away. Local candidate fixes are not deployed."
+}

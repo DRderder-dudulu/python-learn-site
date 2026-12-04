@@ -1,9 +1,11 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{JSDOM}=require('jsdom');
 const root=path.resolve(__dirname,'..');
+const pages=new Set();test.afterEach(()=>{for(const dom of pages)dom.window.close();pages.clear();});
 function page(hash='#/',setup=()=>{}){
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  const dom=new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g,''),{url:'https://example.test/python-learn-site/'+hash,runScripts:'outside-only'}),w=dom.window;
+ pages.add(dom);w.matchMedia=()=>({matches:true,addEventListener(){},removeEventListener(){}});
  w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};w.requestIdleCallback=()=>{};w.confirm=()=>true;
  vm.runInContext('const PyRunner={ensure:async()=>{}}',dom.getInternalVMContext());setup(w);
  for(const [,file] of html.matchAll(/src="(js\/[^"?]+)/g))if(file!=='js/pyrunner.js')vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),dom.getInternalVMContext());
@@ -17,8 +19,8 @@ test('search is the homepage and retains answer through learning and returning',
  assert.ok(p.doc.querySelector('#search-sources a[href="#/course/4/4.1"]'));
  p.go('#/course/4/4.1');assert.ok(p.doc.querySelector('.search-return'));p.go('#/');assert.equal(p.doc.getElementById('qa-input').value,'return 和 print 的区别');assert.ok(p.doc.querySelector('#search-sources a'));p.dom.window.close();
 });
-test('learning center reserves a clearly unavailable registration slot without password collection',()=>{
- const p=page('#/learn');assert.ok(p.doc.querySelector('.layer-card'));const slot=p.doc.querySelector('#account-placeholder');assert.match(slot.textContent,/注册|即将开放/);assert.ok(slot.querySelector('button:disabled'));assert.equal(slot.querySelector('input[type=password]'),null);p.dom.window.close();
+test('learning center offers passwordless email login alongside the learning route',()=>{
+ const p=page('#/learn');assert.ok(p.doc.querySelector('.layer-card'));const slot=p.doc.querySelector('#account-card');assert.match(slot.textContent,/登录邮件|邮箱登录/);assert.ok(slot.querySelector('input[type=email]'));assert.equal(slot.querySelector('input[type=password]'),null);p.dom.window.close();
 });
 test('restart restores query and result, malformed storage and disabled storage do not break search',async()=>{
  const p=page();search(p,'列表和元组的区别');await tick();const stored=p.w.localStorage.getItem('pyxst.search.v1');p.dom.window.close();

@@ -74,7 +74,7 @@ function renderModeSwitch() {
 
 /* ---------- 站点统一元信息：每页页脚自动展示 ---------- */
 const SITE_META = {
-  release: "v3.2",
+  release: "v3.2.1",
   versions: "Python 3.8—3.14",
   checked: "2026-12",
   doc: "https://docs.python.org/zh-cn/3/",
@@ -442,7 +442,7 @@ function viewPlayground() {
 
 /* ---------- 视图 6：报错博物馆（按课程分层分组，覆盖每一节） ---------- */
 function viewErrors(errorId) {
-  if(errorId && !ERRORS.some(error=>error.id===errorId))return viewMissing();
+  if(errorId !== undefined && !ERRORS.some(error=>error.id===errorId))return viewMissing();
   const groups = [];
   ERRORS.forEach((er) => {
     const layerId = er.sec.split(".")[0];
@@ -709,6 +709,7 @@ function viewQA() {
 /* ---------- 视图：意见箱与管理端（Supabase 后端；BACKEND 未配置时自动降级） ---------- */
 const escT = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const fmtT = (s) => new Date(s).toLocaleString("zh-CN");
+let feedbackLastSubmit = 0, feedbackBusy = false, feedbackView = null;
 
 function viewFeedback() {
   if (!BACKEND.ready()) {
@@ -719,37 +720,58 @@ function viewFeedback() {
     <h1>📮 意见箱</h1>
     <p class="muted">留言公开可见，站长会在管理端回复。同一 IP 10 秒内只能投一条，最长 1000 字。｜ <a href="#/admin">🔐 管理入口</a></p>
     <div class="card">
-      <textarea id="fb-text" rows="3" style="width:100%" placeholder="学习体验、发现的问题、建议…"></textarea>
-      <p><button id="fb-send" class="run-btn">提交</button> <span id="fb-msg" class="muted"></span></p>
+      <textarea id="fb-text" rows="3" maxlength="1000" style="width:100%" placeholder="学习体验、发现的问题、建议…"></textarea>
+      <p><button id="fb-send" class="run-btn">提交</button> <span id="fb-msg" class="muted" role="status" aria-live="polite"></span></p>
     </div>
     <div id="fb-list" class="grid"><p class="muted">加载中…</p></div>`;
   const msgEl = $app.querySelector("#fb-msg");
+  const view = { msg: msgEl, input: $app.querySelector("#fb-text"), button: $app.querySelector("#fb-send"), list: $app.querySelector("#fb-list") };
+  feedbackView = view;
+  view.button.disabled = feedbackBusy;
+  if (feedbackBusy) msgEl.textContent = "正在完成上一条提交，请稍候。";
+  let listRequest = 0;
   const loadList = () => {
+    const box = view.list;
+    if (!box.isConnected) return;
+    const requestId = ++listRequest;
     BACKEND.fbList().then((rows) => {
-      const box = $app.querySelector("#fb-list");
+      if (!box.isConnected || requestId !== listRequest) return;
       if (!rows || !rows.length) { box.innerHTML = `<p class="muted">还没有留言，来抢沙发。</p>`; return; }
       box.innerHTML = rows.map((r) => `<div class="card">
         <p>${escT(r.text).replace(/\n/g, "<br>")}</p>
         ${r.reply ? `<p class="fb-reply"><b>站长回复：</b>${escT(r.reply)}</p>` : ""}
         <p class="muted">${fmtT(r.created_at)}</p>
       </div>`).join("");
-    }).catch(() => { $app.querySelector("#fb-list").innerHTML = `<p class="muted">加载失败，稍后刷新试试。</p>`; });
+    }).catch(() => { if (box.isConnected && requestId === listRequest) box.innerHTML = `<p class="muted">加载失败，稍后刷新试试。</p>`; });
   };
+  view.load = loadList;
   loadList();
   $app.querySelector("#fb-send").addEventListener("click", async () => {
-    const t = $app.querySelector("#fb-text").value.trim();
+    if (feedbackBusy) return;
+    const t = view.input.value.trim();
     if (!t) { msgEl.textContent = "先写点什么。"; return; }
-    const last = +(localStorage.getItem("pyx.fb.last") || 0);
-    if (Date.now() - last < 5000) { msgEl.textContent = "太快了，喝口水再来（5 秒冷却）。"; return; }
+    if (t.length > 1000) { msgEl.textContent = "留言最多 1000 字，请缩短后提交。"; return; }
+    let last = feedbackLastSubmit;
+    try { last = Math.max(last, Number(localStorage.getItem("pyx.fb.last")) || 0); } catch (e) {}
+    if (Date.now() - last < 10000) { msgEl.textContent = "提交太频繁，请等 10 秒后再试。"; return; }
+    feedbackBusy = true;
+    view.button.disabled = true;
     msgEl.textContent = "提交中…";
     try {
       await BACKEND.fbSubmit(t);
-      localStorage.setItem("pyx.fb.last", String(Date.now()));
-      $app.querySelector("#fb-text").value = "";
-      msgEl.textContent = "✅ 已收到，谢谢！";
-      loadList();
+      feedbackLastSubmit = Date.now();
+      try { localStorage.setItem("pyx.fb.last", String(feedbackLastSubmit)); } catch (e) {}
+      const active = feedbackView;
+      if (active?.msg.isConnected) {
+        if (active === view) active.input.value = "";
+        active.msg.textContent = active === view ? "✅ 已收到，谢谢！" : "上一条留言已收到，谢谢！";
+        active.load();
+      }
     } catch (e) {
-      msgEl.textContent = String(e && e.message || e).includes("rate_limited") ? "⏳ 投得太勤了，10 秒后再试。" : "提交失败，稍后再试。";
+      if (feedbackView?.msg.isConnected) feedbackView.msg.textContent = e.status === 429 || String(e.message).includes("rate_limited") ? "提交太频繁，请等 10 秒后再试。" : "未能确认提交结果，请先查看留言列表再重试。";
+    } finally {
+      feedbackBusy = false;
+      if (feedbackView?.button.isConnected) feedbackView.button.disabled = false;
     }
   });
 }
@@ -916,6 +938,7 @@ async function renderAdmLlm(body, call) {
 
 /* ---------- 学习账号卡（学习中心页，邮箱验证码登录 + 云同步状态） ---------- */
 let __acctSubscribed = false;
+let __accountLogin = { pending: false, error: "" };
 function syncStatusText(st) {
   if (st && st.state === "syncing") return "☁️ " + (st.message || "正在同步…");
   if (st && st.state === "fail") return "⚠️ " + (st.message || "同步失败，有改动时会自动重试");
@@ -928,19 +951,24 @@ function mountAccountCard() {
   if (!host || typeof AUTH === "undefined" || !AUTH.ready()) return;
   const draw = () => {
     const u = AUTH.user();
+    host.setAttribute("aria-busy", String(__accountLogin.pending));
+    if (__accountLogin.pending) {
+      host.innerHTML = `<div role="status" aria-live="polite"><h2 id="account-heading">正在登录…</h2><p class="muted">正在验证邮件中的登录链接，请稍候。学习进度会继续保留在本机。</p></div>`;
+      return;
+    }
     if (!u) {
       host.innerHTML = `<div>
           <h2 id="account-heading">学习账号 · 进度云同步</h2>
-          <p class="muted">邮箱收个验证码即可登录，免密码。登录后学习进度自动备份到云端，换电脑、换浏览器接着学；不登录则进度只保存在本机浏览器。</p>
+          <p class="muted">邮箱登录，无需密码。点击邮件中的登录链接即可；如邮件提供六位验证码，也可在此输入。登录后进度自动备份到云端，不登录则保存在本机浏览器。</p>
         </div>
         <form id="acct-form" class="account-form">
           <label class="sr-only" for="acct-email">邮箱</label>
           <input id="acct-email" type="email" required autocomplete="email" placeholder="你的邮箱，如 you@example.com">
-          <button type="submit" class="entry-btn entry-primary">发送验证码</button>
+          <button type="submit" class="entry-btn entry-primary">发送登录邮件</button>
         </form>
         <form id="acct-code-form" class="account-form" hidden>
           <label class="sr-only" for="acct-code">验证码</label>
-          <input id="acct-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" placeholder="邮件里的 6 位数字">
+          <input id="acct-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" placeholder="如邮件提供，可输入六位验证码">
           <button type="submit" class="entry-btn entry-primary">登录并同步</button>
         </form>
         <p class="muted account-msg" id="acct-msg" role="status"></p>`;
@@ -954,14 +982,14 @@ function mountAccountCard() {
         btn.disabled = true; msg.textContent = "正在发送…";
         try {
           await AUTH.sendCode(email);
-          msg.textContent = "✅ 验证码已发往 " + email + "，10 分钟内有效（没看到就翻翻垃圾邮件文件夹）。";
+          msg.textContent = "登录邮件已发往 " + email + "。请点击邮件中的登录链接；如邮件内有六位验证码，也可在下方输入。未收到时可检查垃圾邮件文件夹。";
           codeForm.hidden = false;
           host.querySelector("#acct-code").focus();
           cooldown = 60;
           btn.textContent = "重新发送（60s）";
           cdTimer = setInterval(() => {
             cooldown--;
-            if (cooldown <= 0) { clearInterval(cdTimer); btn.disabled = false; btn.textContent = "重新发送验证码"; }
+            if (cooldown <= 0) { clearInterval(cdTimer); btn.disabled = false; btn.textContent = "重新发送登录邮件"; }
             else btn.textContent = "重新发送（" + cooldown + "s）";
           }, 1000);
         } catch (err) { msg.textContent = "⚠️ " + err.message; btn.disabled = false; }
@@ -977,8 +1005,8 @@ function mountAccountCard() {
       });
     } else {
       host.innerHTML = `<div>
-          <h2 id="account-heading">学习账号 · ${u.email}</h2>
-          <p class="muted" id="acct-sync-status">${syncStatusText()}</p>
+          <h2 id="account-heading">学习账号 · ${escapeHTML(u.email)}</h2>
+          <p class="muted" id="acct-sync-status" role="status">${syncStatusText(SYNC.status())}</p>
         </div>
         <div class="account-actions">
           <button type="button" id="acct-sync" class="entry-btn entry-ghost">立即同步</button>
@@ -986,18 +1014,18 @@ function mountAccountCard() {
         </div>`;
       host.querySelector("#acct-sync").addEventListener("click", async (e) => {
         e.target.disabled = true;
-        await SYNC.syncNow();
-        e.target.disabled = false;
+        try { await SYNC.syncNow(); } finally { if (e.target.isConnected) e.target.disabled = false; }
       });
       host.querySelector("#acct-logout").addEventListener("click", async () => {
         if (confirm("退出登录？本机上的进度会保留，但不会再自动云同步。")) await AUTH.signOut();
       });
     }
+    if (__accountLogin.error) host.insertAdjacentHTML("afterbegin", `<p class="banner err" role="alert">${escapeHTML(__accountLogin.error)}</p>`);
   };
   draw();
   if (!__acctSubscribed) {
     __acctSubscribed = true;
-    AUTH.onChange(() => { if (document.getElementById("account-card")) mountAccountCard(); });
+    AUTH.onChange((u) => { if (u && !__accountLogin.pending) __accountLogin.error = ""; if (document.getElementById("account-card")) mountAccountCard(); });
     SYNC.onStatus((st) => { const el = document.getElementById("acct-sync-status"); if (el) el.textContent = syncStatusText(st); });
   }
 }
@@ -1006,7 +1034,7 @@ function mountAccountCard() {
 function render() {
   renderModeSwitch();
   const parts = (location.hash || "#/").split("/");
-  const page = parts[1] || "";
+  const page = __accountLogin.pending ? "learn" : parts[1] || "";
   const arg = parts[2];
   window.scrollTo(0, 0);
   if (location.hash === "#main-content") { document.getElementById("main-content").focus(); return; }
@@ -1030,7 +1058,7 @@ function render() {
   else if (page === "me") viewMe();
   else if (page === "feedback") viewFeedback();
   else if (page === "admin") viewAdmin();
-  else if (!page || page === "qa") SearchUI.mount($app);
+  else if (!page || page === "qa") SearchUI.mount($app, { focusAnswer: page === "qa" });
   else if (page === "learn") viewHome();
   else if (page === "ai-settings") viewQA();
   else if (page === "cheatsheet") { if (arg) viewCheatTopic(arg); else viewCheatsheet(); }
@@ -1060,9 +1088,15 @@ function renderAnimated() {
 }
 window.addEventListener("hashchange", renderAnimated);
 (async () => {
-  try { if (window.AUTH && AUTH.ready && AUTH.ready()) await AUTH.handleRedirect(); } catch (e) { console.warn("登录链接处理失败：", e.message); }
+  if (typeof AUTH !== "undefined" && AUTH.ready && AUTH.ready() && AUTH.hasRedirect()) {
+    __accountLogin = { pending: true, error: "" };
+    render();
+    try { await AUTH.handleRedirect(); }
+    catch (e) { __accountLogin.error = e.message || "登录链接处理失败，请重新发送登录邮件"; }
+    finally { __accountLogin.pending = false; }
+  }
   render();
-  if (window.AUTH && AUTH.ready && AUTH.ready()) SYNC.init();
+  if (typeof AUTH !== "undefined" && AUTH.ready && AUTH.ready() && typeof SYNC !== "undefined") SYNC.init();
 })();
 
 /* Python 环境预热：页面打开后利用浏览器空闲时间后台加载 Pyodide，首次点「运行」基本零等待 */
