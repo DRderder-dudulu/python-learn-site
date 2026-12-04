@@ -65,7 +65,7 @@ nav .logo { width:auto; margin:0; justify-self:start; font-size:1.05rem; white-s
   .nav-tools { gap:8px; }
   .nav-tools .mode-btn { min-height:44px; padding:4px 9px; }
   .nav-links { gap:2px; }
-  .nav-link { min-height:40px; display:inline-flex; align-items:center; box-sizing:border-box; }
+  .nav-link { min-height:44px; display:inline-flex; align-items:center; box-sizing:border-box; }
   .account-panel { padding:20px 18px; }
   .account-close { min-width:44px; min-height:44px; width:44px; height:44px; top:4px; right:4px; }
 }

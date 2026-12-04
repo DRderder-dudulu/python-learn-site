@@ -6,7 +6,7 @@ test.beforeEach(async({context})=>isolateBackend(context));
 async function signedIn(page){await page.evaluate(s=>localStorage.setItem('pyx.auth.v1',JSON.stringify(s)),session);await page.reload();}
 
 test('global profile opens by keyboard, preserves registration draft and links to feedback',async({page})=>{
- await page.goto(BASE);const toggle=page.locator('#account-toggle');await toggle.focus();await page.keyboard.press('Enter');await expect(page.locator('#acct-email')).toBeFocused();await page.locator('#acct-register').click();await page.locator('#acct-email').fill('draft@example.test');
+ await page.goto(BASE);await expect(page.locator('.nav-links .nav-link').first()).toHaveText('智能搜索');await expect(page.locator('.nav-links .nav-link').nth(1)).toHaveText('学习中心');const toggle=page.locator('#account-toggle');await toggle.focus();await page.keyboard.press('Enter');await expect(page.locator('#acct-email')).toBeFocused();await page.locator('#acct-register').click();await page.locator('#acct-email').fill('draft@example.test');
  await page.screenshot({path:'test-results/account-menu-desktop.png'});await page.keyboard.press('Escape');await expect(toggle).toBeFocused();await expect(page.locator('#account-panel')).toBeHidden();
  await page.locator('.nav-link[data-page=home]').click();await expect(page.locator('h1')).toHaveText('学习中心');await toggle.click();await expect(page.locator('#acct-email')).toHaveValue('draft@example.test');await expect(page.locator('#app #account-card')).toHaveCount(0);await page.locator('#account-feedback').click();await expect(page.locator('#fb-text')).toBeVisible();await expect(page.locator('#account-panel')).toBeHidden();
 });
