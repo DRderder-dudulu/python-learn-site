@@ -16,7 +16,7 @@ const PyRunner = (() => {
     if (pending) return Promise.reject(new Error('另一个程序正在运行，请等待或先停止它。'));
     if (!worker) {
       if (typeof Worker === 'undefined') return Promise.reject(new Error('当前浏览器不支持独立运行环境，请使用新版浏览器并通过 HTTP/HTTPS 打开网站。'));
-      worker = new Worker(new URL('pyworker.js?v=3.3.0', scriptURL));
+      worker = new Worker(new URL('pyworker.js?v=3.3.1', scriptURL));
       worker.onmessage = ({ data }) => {
         if (!pending || data.id !== pending.id) return;
         if (data.status !== undefined) { pending.onStatus?.(data.status); return; }

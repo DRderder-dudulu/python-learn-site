@@ -32,7 +32,7 @@ const BACKEND = (() => {
         return { status: response.status, ok: response.ok, data: text ? JSON.parse(text) : null };
       })()]);
     } catch (error) {
-      throw new Error(timedOut ? "请求超时，请稍后重试" : signal?.aborted ? "请求已取消" : "服务连接失败，请稍后重试");
+      throw Object.assign(new Error(timedOut ? "请求超时，请稍后重试" : signal?.aborted ? "请求已取消" : "服务连接失败，请稍后重试"), { code: timedOut ? "timeout" : signal?.aborted ? "cancelled" : error?.name === "SyntaxError" ? "invalid_response" : "network" });
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener("abort", cancel);
@@ -77,7 +77,7 @@ const BACKEND = (() => {
   const kbList = () => rest("kb_items?select=id,title,cat,tags,kind,body,ts&order=ts.desc&limit=500");
 
   /* ---- 站内 AI（函数中转，key 不出后端） ---- */
-  const llmAsk = (question, ctx, { signal } = {}) => call({ action: "llm_ask", question, ctx }, { signal, timeout: 25000 });
+  const llmAsk = (question, ctx, { signal } = {}) => call({ action: "llm_ask", question, ctx }, { signal, timeout: 45000 });
 
   /* ---- 管理端（密码只存 sessionStorage，关标签页即失效） ---- */
   const admin = (action, extra, pass) => call(Object.assign({ action, pass }, extra || {}));

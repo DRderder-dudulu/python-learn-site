@@ -1,6 +1,6 @@
 {
-  "checked_at": "2026-12-04T14:48:54.451214+00:00",
-  "total": 93,
+  "checked_at": "2026-12-05T08:43:56.884588+00:00",
+  "total": 95,
   "results": [
     {
       "url": "https://docs.python.org/zh-cn/3/",
@@ -66,6 +66,7 @@
         "#/cheatsheet/5_7",
         "#/cheatsheet/5_8",
         "#/cheatsheet/5_9",
+        "#/cheatsheet/5_10",
         "#/cheatsheet/6_1",
         "#/cheatsheet/6_2",
         "#/cheatsheet/6_3",
@@ -86,6 +87,7 @@
         "#/cheatsheet/9_4",
         "#/cheatsheet/10_1",
         "#/cheatsheet/10_2",
+        "#/cheatsheet/10_3",
         "#/cheatsheet/11_1",
         "#/cheatsheet/11_2",
         "#/cheatsheet/11_3",
@@ -255,9 +257,10 @@
         "#/course/1",
         "#/cheatsheet/1_3"
       ],
+      "outcome": "ok",
+      "error": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)>",
       "status": 200,
       "final_url": "https://docs.python.org/zh-cn/3.14/reference/lexical_analysis.html#indentation",
-      "outcome": "ok",
       "fragment_found": true
     },
     {
@@ -408,9 +411,10 @@
         "#/course/3",
         "#/cheatsheet/3_4"
       ],
+      "outcome": "ok",
+      "error": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)>",
       "status": 200,
       "final_url": "https://docs.python.org/zh-cn/3.14/builtins/stdtypes.html",
-      "outcome": "ok",
       "fragment_found": true
     },
     {
@@ -1137,6 +1141,25 @@
       "status": 200,
       "final_url": "https://docs.python.org/zh-cn/3.14/library/argparse.html",
       "outcome": "ok"
+    },
+    {
+      "url": "https://docs.python.org/3.14/library/exceptions.html",
+      "pages": [
+        "#/cheatsheet/5_10"
+      ],
+      "status": 200,
+      "final_url": "https://docs.python.org/3.14/builtins/exceptions.html",
+      "outcome": "ok"
+    },
+    {
+      "url": "https://docs.python.org/3.14/library/functions.html#vars",
+      "pages": [
+        "#/cheatsheet/10_3"
+      ],
+      "status": 200,
+      "final_url": "https://docs.python.org/3.14/builtins/functions.html",
+      "outcome": "ok",
+      "fragment_found": true
     }
   ]
 }

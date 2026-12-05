@@ -63,6 +63,7 @@
       "#/cheatsheet/5_7",
       "#/cheatsheet/5_8",
       "#/cheatsheet/5_9",
+      "#/cheatsheet/5_10",
       "#/cheatsheet/6_1",
       "#/cheatsheet/6_2",
       "#/cheatsheet/6_3",
@@ -83,6 +84,7 @@
       "#/cheatsheet/9_4",
       "#/cheatsheet/10_1",
       "#/cheatsheet/10_2",
+      "#/cheatsheet/10_3",
       "#/cheatsheet/11_1",
       "#/cheatsheet/11_2",
       "#/cheatsheet/11_3",
@@ -796,6 +798,18 @@
       "#/course/20",
       "#/cheatsheet/18_6",
       "#/cheatsheet/20_5"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/3.14/library/exceptions.html",
+    "pages": [
+      "#/cheatsheet/5_10"
+    ]
+  },
+  {
+    "url": "https://docs.python.org/3.14/library/functions.html#vars",
+    "pages": [
+      "#/cheatsheet/10_3"
     ]
   }
 ]

@@ -18,7 +18,7 @@ function createAnswerService({catalog,apiKey='',apiBase='https://api.deepseek.co
  async function answer(question,{signal}={}){
   if(!configured)throw Object.assign(Error('智能补充服务尚未配置'),{status:503});
   const offered=catalog.search(question).sources;
-  const context=offered.map(d=>({id:d.id,title:d.title,text:d.body.slice(0,1800),example:d.code.slice(0,1000)}));
+  const context=offered.map(d=>({id:d.id,title:d.title,text:(d.excerpt||d.body).slice(0,1800),example:d.code.slice(0,1000)}));
   const controller=new AbortController(),abort=()=>controller.abort(Error('请求已取消'));
   if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
   const timer=setTimeout(()=>controller.abort(Error('模型请求超时，请稍后重试')),timeoutMs);

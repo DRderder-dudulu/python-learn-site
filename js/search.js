@@ -8,10 +8,11 @@ const SearchUI=(()=>{
  function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{storageFailed=true;}const note=host?.querySelector('#search-persistence');if(note)note.textContent=storageFailed?'此浏览器无法保存搜索记录；当前页面仍可使用。':'本机搜索记录可清除。使用站内 AI 时，问题会发送到服务器并记录。';}
  const hasSiteAI=()=>window.PYTHON_SITE_CONFIG?.supabaseAI!==false&&typeof BACKEND!=='undefined'&&BACKEND.ready();
  async function askSiteAI(question,sources,signal){
-  const response=await BACKEND.llmAsk(question,sources.map(d=>({id:d.id,title:d.title,kind:d.kind,body:d.body,code:d.code})),{signal});
+  const response=await BACKEND.llmAsk(question,sources.map(d=>({id:d.id,title:d.title,kind:d.kind,body:d.excerpt||d.body,code:d.code})),{signal});
   const data=response.data;
   if(response.status>=400||!data?.ok){
-   const message=['llm_disabled','disabled'].includes(data?.error)?'站内 AI 尚未启用，本次保留站内检索结果。':response.status===429||data?.error==='rate_limited'?'AI 请求较多，请稍后重试；站内结果已保留。':'AI 服务暂不可用，站内结果已保留。';
+   const error=String(data?.error||'');
+   const message=['llm_disabled','disabled'].includes(error)?'站内 AI 尚未启用，请站长开启服务；站内解释已保留。':response.status===429||error==='rate_limited'?'AI 请求次数达到限制，请稍后重试；站内解释已保留。':error==='upstream_401'||error==='upstream_403'?'AI 上游鉴权失败，请站长核对密钥；站内解释已保留。':error==='upstream_402'?'AI 上游余额或额度不足，请站长检查账户；站内解释已保留。':error==='upstream_429'?'AI 上游限流或繁忙，请稍后重试；站内解释已保留。':/^upstream_(?:5\d\d|408)$/.test(error)?'AI 上游暂不可用或等待超时，请稍后重试；站内解释已保留。':'AI 服务暂不可用，站内解释已保留。';
    throw Object.assign(new Error(message),{userMessage:message});
   }
   if(data.answer&&typeof data.answer==='object')return data.answer;
@@ -27,9 +28,7 @@ const SearchUI=(()=>{
   if(/\bis\b/.test(question)&&question.includes('=='))return {answer:'== 比较值是否相等；is 判断是否为同一个对象。两个列表可以内容相等，但仍是不同对象。判断 None 用 is None；比较数字或字符串的值通常用 ==。\n\n```python\na = [1]\nb = [1]\nprint(a == b)  # True\nprint(a is b)  # False\n```',sourceIds:['course:1:1.9']};
   if(/默认参数|默认值/.test(question)&&/列表|\blist\b|可变|字典/i.test(question))return {answer:'默认参数在定义函数时计算一次，不会在每次调用时重新创建。把列表或字典作为默认值并修改它，会让后续调用继续使用同一个对象。通常以 None 作为默认值，在函数内部为本次调用创建新容器。\n\n```python\ndef append_item(value, items=None):\n    if items is None:\n        items = []\n    items.append(value)\n    return items\n\nprint(append_item(1))  # [1]\nprint(append_item(2))  # [2]\n```',sourceIds:['course:4:4.2']};
   if(/\breturn\b/.test(question)&&/\bprint\b/.test(question))return {answer:'return 把结果交给函数的调用方，并结束本次函数调用；print 把内容显示在屏幕上。只打印而没有 return 的函数会返回 None。判题需要返回值时，应使用 return。\n\n```python\ndef double(n):\n    return n * 2\n\nvalue = double(3)\nprint(value)  # 6\n```',sourceIds:['course:4:4.1']};
-  const first=result.sources[0];
-  if(!first)return {answer:'本站暂未找到足够相关的资料。可以补充具体语法名、报错原文或最小代码示例；AI 补充可在联网并连接服务后回答站内未覆盖的问题。',sourceIds:[]};
-  return {answer:first.body.slice(0,1300)+(first.code?'\n\n```python\n'+first.code.slice(0,2000)+'\n```':''),sourceIds:[first.id]};
+  return engine().answer(question,result);
  }
  function normalizeReply(reply,result){
   if(!reply||typeof reply!=='object')throw Error('回答格式异常');
@@ -47,12 +46,13 @@ const SearchUI=(()=>{
   const result=engine().search(state.question);let reply;
   if(result.intent==='exercises')state.model=null;
   try{reply=state.model?normalizeReply(state.model,result):localReply(state.question,result);}catch{state.model=null;reply=localReply(state.question,result);}
+  if(state.model&&!reply.answer){const local=localReply(state.question,result);reply={...reply,answer:local.answer,sourceIds:local.sourceIds,localFirst:true};}
   const used=engine().resolve(reply.sourceIds),usedIds=new Set(used.map(d=>d.id));
   const related=result.related.filter(d=>!usedIds.has(d.id)).slice(0,3);
-  log.innerHTML=`<section class="card search-answer" aria-labelledby="answer-heading"><p class="search-eyebrow">${state.model?'AI 整理':'站内资料整理'}</p><h2 id="answer-heading">${esc(state.question)}</h2>
+  log.innerHTML=`<section class="card search-answer" aria-labelledby="answer-heading"><p class="search-eyebrow">${reply.localFirst?'站内解释与 AI 补充':state.model?'AI 整理':'站内资料整理'}</p><h2 id="answer-heading">${esc(state.question)}</h2>
    ${reply.answer?`<div class="answer-prose">${QA.renderMd(reply.answer)}</div>`:''}
    ${reply.supplement?`<section id="search-supplement" class="model-supplement"><h3>${reply.unverified?'AI 回答（引用未核验）':'大模型知识补充'}</h3><p class="muted">${reply.unverified?'当前接口未返回可核验的引用，相关站内资料请见下方卡片。':'以下内容来自模型已有知识，本站资料未充分覆盖；可结合示例验证。'}</p><div class="answer-prose">${QA.renderMd(reply.supplement)}</div></section>`:''}
-   <section id="search-sources"><h3>本次回答依据</h3>${used.length?`<div class="search-card-grid">${used.map(knowledgeCard).join('')}</div>`:'<p class="muted">本次没有引用站内资料。</p>'}</section>
+   <section id="search-sources"><h3>${reply.localFirst?'站内解释的依据':'本次回答依据'}</h3>${used.length?`<div class="search-card-grid">${used.map(knowledgeCard).join('')}</div>`:'<p class="muted">本次没有引用站内资料。</p>'}</section>
    </section>
    <section id="search-related" aria-labelledby="related-heading"><h2 id="related-heading">继续了解</h2><p class="muted">以下是相关知识，未必被本次回答引用。</p>${related.length?`<div class="search-card-grid">${related.map(knowledgeCard).join('')}</div>`:'<p class="muted">暂未找到相关站内知识。</p>'}</section>
    <section id="search-exercises" aria-labelledby="exercises-heading"><h2 id="exercises-heading">用练习检验理解</h2><p class="muted">先看目标，再动手写；提示与参考答案在题目页按需查看。</p>${result.exercises.length?`<div class="search-card-grid">${result.exercises.map(e=>`<a class="search-link-card" href="${esc(e.url)}"><span class="search-kind">${'★'.repeat(Math.min(3,Math.max(1,e.difficulty)))} · ${e.difficulty===1?'入门':e.difficulty===2?'基础':'进阶'}</span><strong>${esc(e.title)}</strong><span>${esc(e.goal)}</span><span class="search-link-hint">开始练习</span></a>`).join('')}</div>`:'<p class="muted">暂未找到直接相关的练习。可换成更具体的知识点。</p>'}</section>`;
@@ -64,6 +64,7 @@ const SearchUI=(()=>{
  function cancel(message='已停止 AI 请求，站内结果已保留。'){
   if(active){const request=active;active=null;clearTimeout(request.timer);request.controller.abort();}
   if(host)status(message);
+  const retry=host?.querySelector('#search-retry');if(retry)retry.hidden=true;
  }
  async function submit(question){
   const q=String(question||'').trim();if(!q){cancel('');status('请输入问题、代码或报错原文。');host.querySelector('#qa-input').focus();return;}
@@ -72,6 +73,7 @@ const SearchUI=(()=>{
   const input=host.querySelector('#qa-input');input.value=q;
   const result=engine().search(q),settings=QA.llmSettings();
   if(result.intent==='exercises'){status('练习已整理。题目页可按需查看提示与参考答案。');return;}
+  if(result.answerKind==='clarify'){status('请先补充要比较的名称，再整理对应资料。');return;}
   const endpoint=window.PYTHON_SITE_CONFIG?.answerEndpoint;
   const personal=Boolean(settings.enabled&&settings.key);
   const siteAI=!personal&&!endpoint&&hasSiteAI();
@@ -79,7 +81,7 @@ const SearchUI=(()=>{
   if(!endpoint&&!personal&&!siteAI){status('站内检索已完成。AI 补充服务等待站长连接。');return;}
   if(siteAI&&q.length>500){status('当前站内 AI 接口最多处理 500 字；问题已保留，可缩短后重试。');return;}
   const request={controller:new AbortController(),timer:null};active=request;
-  request.timer=setTimeout(()=>{if(active===request)cancel('AI 回答等待超时，站内结果已保留；可重新搜索。');},30000);
+  request.timer=setTimeout(()=>{if(active===request){cancel('AI 回答等待超时，站内解释已保留；可点击重试。');host.querySelector('#search-retry').hidden=false;}},60000);
   status(result.sources.length?'已找到站内资料，正在生成 AI 回答…':'站内资料不足，正在请求大模型知识补充…',true);
   try{
    let reply;
@@ -94,14 +96,14 @@ const SearchUI=(()=>{
    }
    if(active!==request||!host?.isConnected)return;
    state.model=normalizeReply(reply,result);persist();draw();status('回答已整理，可查看依据或开始练习。');
-  }catch(error){if(active===request)status(error.userMessage||'AI 补充暂时不可用，已保留站内检索结果；可重新搜索。');}
+  }catch(error){if(active===request){status(error.userMessage||(error.code==='timeout'?'AI 等待超时，站内解释已保留；可点击重试。':error.code==='invalid_response'?'AI 返回格式异常，站内解释已保留；可稍后重试。':error.code==='network'?'AI 连接失败，请检查网络或稍后重试；站内解释已保留。':'AI 补充暂时不可用，已保留站内解释；可点击重试。'));host.querySelector('#search-retry').hidden=false;}}
   finally{if(active===request){active=null;clearTimeout(request.timer);const message=host?.querySelector('#search-status')?.textContent||'';status(message);}}
  }
  function mount(root,{focusAnswer=false}={}){
   dispose();host=root;const version=++mountVersion;
   host.innerHTML=`<section class="search-hero"><p class="search-eyebrow">PYTHON 新手学堂</p><h1>Python 智能搜索</h1><p class="search-lead">把不懂的，变成下一步。</p><p class="muted">问知识、贴代码、查报错。先理解，再跳到相关课程和练习。</p>
    <form id="search-form" class="card search-composer"><label for="qa-input">你的 Python 问题</label><textarea id="qa-input" rows="3" maxlength="4000" placeholder="例如：return 和 print 有什么区别？给我一道练习" aria-describedby="search-help" spellcheck="false">${esc(state.draft)}</textarea><div class="search-actions"><span id="search-help" class="muted">Enter 搜索 · Shift + Enter 换行</span><button id="search-cancel" type="button" hidden>停止生成</button><button id="qa-send" class="run-btn" type="submit">开始搜索</button></div>
-   <div id="search-status" class="search-status" role="status" aria-live="polite"></div></form>
+   <div id="search-status" class="search-status" role="status" aria-live="polite"></div><button id="search-retry" type="button" hidden>重试 AI</button></form>
    <div class="search-examples" aria-label="试试这些问题">${['return 和 print 有什么区别？','列表和元组的区别','TypeError: can only concatenate str (not int) to str','找几道装饰器练习'].map(q=>`<button type="button" class="qa-chip">${esc(q)}</button>`).join('')}</div>
    <p class="search-entry-links"><a class="entry-btn entry-primary" href="#/learn">按路线进入学习中心<span class="entry-arrow" aria-hidden="true">→</span></a><a class="entry-btn entry-ghost" href="#/cheatsheet">浏览知识速查<span class="entry-arrow" aria-hidden="true">→</span></a></p></section>
    <div id="qa-log"></div><div class="search-preferences"><p id="search-persistence" class="muted"></p><button id="search-clear" type="button">清除搜索记录</button><a href="#/ai-settings">个人接口设置（可选）</a></div>`;
@@ -111,6 +113,7 @@ const SearchUI=(()=>{
   input.addEventListener('input',()=>{state.draft=input.value;persist();});
   host.querySelectorAll('.qa-chip').forEach(button=>button.addEventListener('click',()=>submit(button.textContent)));
   host.querySelector('#search-cancel').addEventListener('click',()=>cancel());
+  host.querySelector('#search-retry').addEventListener('click',()=>submit(input.value));
   host.querySelector('#search-clear').addEventListener('click',()=>{cancel('');state={draft:'',question:'',model:null};input.value='';persist();draw();status('搜索记录已清除。');input.focus();});
   draw();persist();
   status(state.question?'已恢复上次搜索，可继续学习或修改问题。':window.PYTHON_SITE_CONFIG?.answerEndpoint||hasSiteAI()?'站内资料优先，AI 服务可用时提供补充。':'站内搜索可直接使用；AI 补充等待站长连接服务。');

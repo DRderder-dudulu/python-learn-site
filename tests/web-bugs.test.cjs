@@ -46,7 +46,7 @@ test('returning from content restores focus to the saved search answer',async t=
 });
 test('homepage calls configured Supabase AI and marks legacy text as unverified',async t=>{
  let calls=0;const p=create(t,{app:true,hash:'#/',savedSession:null,fetchImpl:r=>{if(r.url.includes('/functions/v1/pyx-admin')){calls++;const body=JSON.parse(r.body);assert.equal(body.action,'llm_ask');assert.ok(body.ctx.some(d=>d.id==='course:4:4.1'));return json({ok:true,answer:'模型解释 return 与 print'});}}});
- search(p,'return 和 print 的区别');await flush();assert.equal(calls,1);assert.match(p.doc.getElementById('search-supplement')?.textContent||'',/引用未核验/);assert.match(p.doc.getElementById('qa-log').textContent,/模型解释/);assert.equal(p.doc.querySelector('#search-sources a'),null);
+ search(p,'return 和 print 的区别');await flush();assert.equal(calls,1);assert.match(p.doc.getElementById('search-supplement')?.textContent||'',/引用未核验/);assert.match(p.doc.getElementById('qa-log').textContent,/模型解释/);assert.ok(p.doc.querySelector('#search-sources a[href="#/course/4/4.1"]'));assert.match(p.doc.querySelector('#search-sources h3').textContent,/站内解释/);
 });
 test('Supabase structured answer keeps only canonical citations',async t=>{
  const p=create(t,{app:true,hash:'#/',savedSession:null,fetchImpl:r=>r.url.includes('/functions/v1/pyx-admin')?json({ok:true,answer:JSON.stringify({answer:'函数返回结果。',supplement:'',sourceIds:['course:4:4.1','https://invented.test']})}):undefined});
@@ -60,7 +60,7 @@ test('the existing Edge Function disabled response is recognized',async t=>{
  const p=create(t,{app:true,hash:'#/',savedSession:null,fetchImpl:r=>r.url.includes('/functions/v1/pyx-admin')?json({ok:false,error:'disabled'}):undefined});search(p,'return 和 print 的区别');await flush();assert.match(p.doc.getElementById('search-status').textContent,/尚未启用/);
 });
 test('Supabase response body timeout restores the local answer and search controls',async t=>{
- const p=create(t,{app:true,hash:'#/',savedSession:null,fetchImpl:r=>r.url.includes('/functions/v1/pyx-admin')?new Response(new ReadableStream({start(){}})):undefined});search(p,'return 和 print 的区别');await flush();await p.advance(25000);assert.equal(p.doc.getElementById('qa-send').disabled,false);assert.match(p.doc.getElementById('search-status').textContent,/暂时不可用/);assert.ok(p.doc.querySelector('#search-sources a'));
+ const p=create(t,{app:true,hash:'#/',savedSession:null,fetchImpl:r=>r.url.includes('/functions/v1/pyx-admin')?new Response(new ReadableStream({start(){}})):undefined});search(p,'return 和 print 的区别');await flush();await p.advance(45000);assert.equal(p.doc.getElementById('qa-send').disabled,false);assert.match(p.doc.getElementById('search-status').textContent,/超时/);assert.ok(p.doc.querySelector('#search-sources a'));
 });
 test('cancelling Supabase AI reaches the fetch signal',async t=>{
  let aborted=false;const p=create(t,{app:true,hash:'#/',savedSession:null,fetchImpl:r=>{if(r.url.includes('/functions/v1/pyx-admin'))return new Promise((resolve,reject)=>r.signal?.addEventListener('abort',()=>{aborted=true;reject(Error('aborted'));}));}});
