@@ -154,7 +154,11 @@ const AccountMenu = (() => {
       $("account-close").addEventListener("click", () => close(true));
       document.addEventListener("pointerdown", event => { if (!$("account-menu").contains(event.target)) close(); });
       document.addEventListener("keydown", event => { if (event.key === "Escape" && !$("account-panel").hidden) { event.preventDefault(); close(true); } });
-      $("account-menu").addEventListener("focusout", () => queueMicrotask(() => { if (!$("account-menu").contains(document.activeElement)) close(); }));
+      // Native blur can temporarily expose body before the next control is focused.
+      // Only a known destination outside this surface means the user left it.
+      $("account-menu").addEventListener("focusout", event => {
+        if (event.relatedTarget && !$("account-menu").contains(event.relatedTarget)) close();
+      });
       $("account-panel").addEventListener("click", event => { if (event.target.closest("a[href]")) close(); });
       window.addEventListener("hashchange", () => close());
       window.addEventListener("checkin-change", updateStudy);

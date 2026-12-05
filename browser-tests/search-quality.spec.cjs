@@ -5,14 +5,14 @@ async function ask(page,question){await page.locator('#qa-input').fill(question)
 test('specific functions and comparisons have useful local explanations and real detail jumps',async({page,context})=>{
  await isolateBackend(context);await page.goto(BASE);await page.evaluate(()=>window.PYTHON_SITE_CONFIG.supabaseAI=false);
  await ask(page,'vars函数有什么用');await expect(page.locator('.search-answer>.answer-prose')).toContainText('__dict__');await expect(page.locator('.search-answer>.answer-prose')).toContainText('locals');await page.locator('#search-sources a[href="#/cheatsheet/10_3"]').click();await expect(page.locator('h1')).toContainText('vars()');await page.locator('.search-return a').click();await expect(page.locator('#answer-heading')).toBeFocused();
- await ask(page,'几个error的区别');await expect(page.locator('.answer-prose')).toContainText('TypeError');await expect(page.locator('.answer-prose')).toContainText('ValueError');await expect(page.locator('.answer-prose')).not.toContainText('struct.unpack');
- await ask(page,'列表和字典的区别');await expect(page.locator('#search-sources a[href="#/course/3/3.1"]')).toBeVisible();await expect(page.locator('#search-sources a[href="#/course/3/3.3"]')).toBeVisible();await page.screenshot({path:'test-results/search-comparison.png'});
+ await ask(page,'几个error的区别');await expect(page.locator('.answer-prose')).toContainText('TypeError');await expect(page.locator('.answer-prose')).toContainText('ValueError');await expect(page.locator('.answer-prose')).not.toContainText('struct.unpack');await page.locator('.search-answer').screenshot({path:'test-results/search-error-comparison.png'});
+ await ask(page,'列表和字典的区别');await expect(page.locator('#search-sources a[href="#/course/3/3.1"]')).toBeVisible();await expect(page.locator('#search-sources a[href="#/course/3/3.3"]')).toBeVisible();await page.locator('.search-answer').screenshot({path:'test-results/search-comparison.png'});
 });
 test('AI explains failure and retries once by user action without removing local knowledge',async({page,context})=>{
  await isolateBackend(context);let calls=0;
  await context.route('https://bbcywajpkwpegwoksofm.supabase.co/functions/v1/pyx-admin',route=>route.fulfill({contentType:'application/json',body:JSON.stringify(++calls===1?{ok:false,error:'upstream_402',detail:'not-for-user'}:{ok:true,answer:'AI 对 vars 的补充说明'})}));
  await page.goto(BASE);await ask(page,'vars函数用途');await expect(page.locator('#search-status')).toContainText('额度');await expect(page.locator('#search-status')).not.toContainText('not-for-user');await expect(page.locator('.search-answer>.answer-prose')).toContainText('__dict__');await page.locator('#search-retry').click();await expect(page.locator('#search-supplement')).toContainText('引用未核验');await expect(page.locator('.search-answer>.answer-prose')).toContainText('__dict__');expect(calls).toBe(2);
- await page.screenshot({path:'test-results/search-vars-detail.png'});
+ await page.locator('.search-answer').screenshot({path:'test-results/search-vars-detail.png'});
 });
 test('the loading code window shows at most one line across complete animation cycles',async({browser})=>{
  const context=await browser.newContext({viewport:{width:320,height:844},serviceWorkers:'block'}),page=await context.newPage();let release;

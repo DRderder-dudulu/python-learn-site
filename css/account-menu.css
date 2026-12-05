@@ -1,5 +1,6 @@
 /* Global identity, kept beside the mode switch on every page. */
-nav { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px 16px; z-index:80; padding:12px 0 14px; background:rgba(247,249,248,.9); backdrop-filter:blur(18px); }
+nav { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px 16px; z-index:50; padding:12px 0 14px; background:rgba(247,249,248,.9); backdrop-filter:blur(18px); }
+nav:has(.account-panel:not([hidden])) { z-index:80; }
 nav .logo { width:auto; margin:0; justify-self:start; font-size:1.05rem; white-space:nowrap; }
 .nav-links { grid-column:1/-1; grid-row:2; display:flex; flex-wrap:wrap; gap:4px; min-width:0; }
 .nav-tools { grid-column:2; grid-row:1; display:flex; align-items:center; gap:14px; min-width:0; }

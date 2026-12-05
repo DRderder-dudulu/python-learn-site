@@ -6,6 +6,26 @@ test('account entry and feedback live at the global top right on the search home
 test('Escape and outside click close the panel, with focus returned on Escape',async t=>{
  const p=create(t,{app:true,savedSession:null});await flush();const button=p.doc.getElementById('account-toggle');button.click();p.doc.getElementById('acct-email').focus();p.doc.dispatchEvent(new p.w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert.equal(p.doc.getElementById('account-panel').hidden,true);assert.equal(p.doc.activeElement,button);button.click();p.doc.getElementById('app').dispatchEvent(new p.w.Event('pointerdown',{bubbles:true}));assert.equal(p.doc.getElementById('account-panel').hidden,true);
 });
+
+test('transient blur before the next account control receives focus keeps registration usable',async t=>{
+ const p=create(t,{app:true,savedSession:null});await flush();p.doc.getElementById('account-toggle').click();
+ // Native focus transitions can expose body between focusout and the next focus event.
+ p.doc.getElementById('acct-email').blur();await flush();
+ assert.equal(p.doc.getElementById('account-panel').hidden,false);
+ const register=p.doc.getElementById('acct-register');register.focus();register.click();
+ assert.match(p.doc.getElementById('account-heading').textContent,/注册/);
+ p.doc.querySelector('.nav-link[data-page=home]').focus();await flush();
+ assert.equal(p.doc.getElementById('account-panel').hidden,true);
+});
+
+test('disabling a focused mail button preserves the pending panel and subsequent code input',async t=>{
+ let release;const held=new Promise(resolve=>release=resolve);
+ const p=create(t,{app:true,savedSession:null,fetchImpl:r=>r.url.includes('/auth/v1/otp')?held:undefined});await flush();
+ p.doc.getElementById('account-toggle').click();p.doc.getElementById('acct-email').value='learner@example.test';
+ const button=p.doc.querySelector('#acct-form button');button.focus();button.click();button.blur();await flush();
+ assert.equal(button.disabled,true);assert.equal(p.doc.getElementById('account-panel').hidden,false);assert.match(p.doc.getElementById('acct-msg').textContent,/正在发送/);
+ release(json({}));await flush();assert.equal(p.doc.getElementById('account-panel').hidden,false);assert.equal(p.doc.activeElement.id,'acct-code');assert.match(p.doc.getElementById('acct-msg').textContent,/登录链接/);
+});
 test('login and registration use existing email flow and keep draft across routes',async t=>{
  const p=create(t,{app:true,savedSession:null});await flush();p.doc.getElementById('account-toggle').click();p.doc.getElementById('acct-register').click();assert.match(p.doc.getElementById('account-card').textContent,/首次|创建/);const input=p.doc.getElementById('acct-email');input.value='draft@example.test';p.w.location.hash='#/playground';p.eval('render()');p.doc.getElementById('account-toggle').click();assert.equal(p.doc.getElementById('acct-email').value,'draft@example.test');assert.equal(p.doc.querySelector('#account-panel input[type=password]'),null);
 });
