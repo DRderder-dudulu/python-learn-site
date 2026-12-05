@@ -1,0 +1,29 @@
+const {test,expect}=require('@playwright/test');
+const {isolateBackend}=require('./helpers/backend-isolation.cjs');
+const BASE='http://127.0.0.1:8766/python-learn-site/';
+test.beforeEach(async({context})=>isolateBackend(context));
+async function ask(page,q){await page.locator('#qa-input').fill(q);await page.locator('#qa-send').click();await expect(page.locator('#answer-heading')).toHaveText(q);}
+async function local(page){await page.evaluate(()=>window.PYTHON_SITE_CONFIG.supabaseAI=false);}
+
+test('refresh starts blank and history can filter, restore and clear without AI requests',async({page})=>{
+ let ai=0;page.on('request',r=>{if(r.url().includes('/functions/v1/pyx-admin')&&r.postData()?.includes('llm_ask'))ai++;});
+ await page.goto(BASE);await local(page);await expect(page.locator('nav')).toHaveCSS('border-bottom-width','0px');expect(await page.locator('nav').evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('linear-gradient');await page.screenshot({path:'test-results/nav-soft-edge.png'});
+ await ask(page,'vars函数用途');await ask(page,'几个error的区别');await page.locator('#qa-input').fill('未提交的草稿');await page.reload();await expect(page.locator('#qa-input')).toHaveValue('');await expect(page.locator('#answer-heading')).toHaveCount(0);
+ await page.locator('#search-history-toggle').focus();await page.keyboard.press('Enter');await expect(page.locator('#search-history-heading')).toBeFocused();await expect(page.locator('.search-history-item')).toHaveCount(2);await page.locator('#search-history-filter').fill('vars');await expect(page.locator('.search-history-item')).toHaveCount(1);await page.locator('.search-history-item').click();await expect(page.locator('.search-answer>.answer-prose')).toContainText('__dict__');await expect(page.locator('#answer-heading')).toBeFocused();expect(ai).toBe(0);
+ await page.locator('#search-history-toggle').click();await page.screenshot({path:'test-results/search-history-desktop.png',fullPage:true});await page.locator('#search-history-filter').focus();await page.keyboard.press('Escape');await expect(page.locator('#search-history-toggle')).toBeFocused();await expect(page.locator('#search-history')).toBeHidden();
+ await page.locator('#search-clear').click();await page.reload();await page.locator('#search-history-toggle').click();await expect(page.locator('.search-history-item')).toHaveCount(0);await expect(page.locator('.search-history-empty')).toContainText('还没有');
+});
+
+test('mobile history fits 320px, filters safely and restores by touch',async({browser})=>{
+ const context=await browser.newContext({viewport:{width:320,height:844},isMobile:true,hasTouch:true}),page=await context.newPage();
+ try{await isolateBackend(context);await page.goto(BASE);await local(page);for(let i=0;i<10;i++)await ask(page,'列表的用法 '+i);await page.reload();await page.locator('#search-history-toggle').tap();await expect(page.locator('#search-history-heading')).toBeFocused();const panel=page.locator('#search-history'),box=await panel.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(320);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  const list=page.locator('#search-history-list'),area=await list.boundingBox(),cdp=await context.newCDPSession(page),x=area.x+area.width/2,y=Math.min(area.y+area.height-30,790);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});for(let i=1;i<=10;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-i*12,id:1}]});await page.waitForTimeout(20);}await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await expect.poll(()=>list.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);await cdp.detach();
+  await page.locator('#search-history-filter').fill('不存在');await expect(page.locator('.search-history-empty')).toContainText('没有找到');await page.locator('#search-history-filter').fill('列表的用法 3');await page.locator('.search-history-item').tap();await expect(page.locator('#qa-input')).toHaveValue('列表的用法 3');await expect(page.locator('#answer-heading')).toHaveText('列表的用法 3');await page.locator('#search-history-toggle').tap();await page.screenshot({path:'test-results/search-history-mobile-320.png',fullPage:true});
+ }finally{await context.close();}
+});
+
+test('guest and account histories remain separate when signing out and clearing',async({page})=>{
+ const session={access_token:'history-test',refresh_token:'history-refresh',user_id:'history-user',email:'history@example.test',expires_at:4102444800};
+ await page.goto(BASE);await local(page);await ask(page,'访客的列表用法');await page.evaluate(s=>localStorage.setItem('pyx.auth.v1',JSON.stringify(s)),session);await page.reload();await local(page);await page.locator('#search-history-toggle').click();await expect(page.locator('.search-history-item')).toHaveCount(0);await ask(page,'账号的字典用法');await page.locator('nav a[href="#/course/1"]').click();await expect(page.locator('.search-return')).toContainText('账号的字典用法');await page.locator('#account-toggle').click();page.once('dialog',d=>d.accept());await page.locator('#acct-logout').click();await expect(page.locator('.search-return')).toHaveCount(0);await page.locator('.nav-link[href="#/"]').click();await expect(page.locator('#qa-input')).toHaveValue('');await expect(page.locator('#answer-heading')).toHaveCount(0);await page.locator('#search-history-toggle').click();await expect(page.locator('.search-history-item')).toHaveCount(1);await expect(page.locator('.search-history-item')).toContainText('访客');await page.locator('#search-clear').click();
+ await page.evaluate(s=>localStorage.setItem('pyx.auth.v1',JSON.stringify(s)),session);await page.reload();await page.locator('#search-history-toggle').click();await expect(page.locator('.search-history-item')).toHaveCount(1);await expect(page.locator('.search-history-item')).toContainText('账号');
+});

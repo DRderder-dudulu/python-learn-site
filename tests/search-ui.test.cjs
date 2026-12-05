@@ -22,9 +22,9 @@ test('search is the homepage and retains answer through learning and returning',
 test('learning center offers passwordless email login alongside the learning route',()=>{
  const p=page('#/learn');assert.ok(p.doc.querySelector('.layer-card'));const slot=p.doc.querySelector('#account-card');assert.match(slot.textContent,/登录邮件|邮箱登录/);assert.ok(slot.querySelector('input[type=email]'));assert.equal(slot.querySelector('input[type=password]'),null);p.dom.window.close();
 });
-test('restart restores query and result, malformed storage and disabled storage do not break search',async()=>{
- const p=page();search(p,'列表和元组的区别');await tick();const stored=p.w.localStorage.getItem('pyxst.search.v1');p.dom.window.close();
- const restored=page('#/',w=>w.localStorage.setItem('pyxst.search.v1',stored));assert.equal(restored.doc.getElementById('qa-input').value,'列表和元组的区别');assert.ok(restored.doc.querySelector('#search-sources a'));restored.dom.window.close();
+test('restart starts blank while history restores the result, disabled storage does not break search',async()=>{
+ const key='pyxst.search.history.v1:guest';const p=page();search(p,'列表和元组的区别');await tick();const stored=p.w.localStorage.getItem(key);p.dom.window.close();
+ const restored=page('#/',w=>w.localStorage.setItem(key,stored));assert.equal(restored.doc.getElementById('qa-input').value,'');assert.equal(restored.doc.querySelector('#answer-heading'),null);restored.doc.getElementById('search-history-toggle').click();restored.doc.querySelector('.search-history-item').click();assert.equal(restored.doc.getElementById('qa-input').value,'列表和元组的区别');assert.ok(restored.doc.querySelector('#search-sources a'));restored.dom.window.close();
  const blocked=page('#/',w=>Object.defineProperty(w,'localStorage',{get(){throw Error('denied');}}));search(blocked,'return 和 print');await tick();assert.ok(blocked.doc.querySelector('#search-sources a'));assert.match(blocked.doc.querySelector('#search-persistence').textContent,/无法|不能/);blocked.dom.window.close();
 });
 test('cancel and navigation abort pending model request and keep useful local results',async()=>{
@@ -38,7 +38,7 @@ test('model supplement is separate and invented references or HTML never create 
 });
 test('an existing personal provider remains usable from the search homepage',async()=>{
  const p=page('#/',w=>{w.localStorage.setItem('pyxst.qa.llm',JSON.stringify({enabled:true,base:'https://provider.test/v1',model:'model',key:'private-key'}));w.fetch=async(url,options)=>{assert.equal(options.headers.Authorization,'Bearer private-key');return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({supplement:'个人接口已回答',sourceIds:[]})}}]})};};});
- search(p,'LangGraph checkpoint persistence');await tick();assert.match(p.doc.querySelector('#search-supplement')?.textContent||'',/个人接口已回答/);assert.ok(!p.w.localStorage.getItem('pyxst.search.v1').includes('private-key'));p.dom.window.close();
+ search(p,'LangGraph checkpoint persistence');await tick();assert.match(p.doc.querySelector('#search-supplement')?.textContent||'',/个人接口已回答/);assert.ok(!p.w.localStorage.getItem('pyxst.search.history.v1:guest').includes('private-key'));p.dom.window.close();
 });
 test('local comparisons answer the requested distinction and mutable default pitfall',async()=>{
  const p=page();

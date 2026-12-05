@@ -1,11 +1,46 @@
 /* Search homepage: deterministic recommendations, optional AI, recoverable local state. */
 const SearchUI=(()=>{
- const KEY='pyxst.search.v1';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let catalog,state={draft:'',question:'',model:null},active=null,host=null,storageFailed=false,mountVersion=0;
- try{const raw=localStorage.getItem(KEY);if(raw&&raw.length<60000){const saved=JSON.parse(raw);if(saved&&typeof saved.question==='string'&&saved.question.length<=4000)state={draft:typeof saved.draft==='string'?saved.draft.slice(0,4000):saved.question,question:saved.question,model:saved.model||null};}}catch{storageFailed=true;}
+ let catalog,state={draft:'',question:'',model:null},active=null,host=null,mountVersion=0;
+ const ownerOf=user=>user?.userId?'user:'+user.userId:'guest';
+ let owner=ownerOf(typeof AUTH!=='undefined'?AUTH.user():null),history=SearchHistory.create({owner});
+ let historyOpen=false,historyFilter='';
  function engine(){return catalog||(catalog=SearchCore.create({course:COURSE,topics:CHEATSHEET_ALL,exercises:EXERCISES,errors:ERRORS}));}
- function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{storageFailed=true;}const note=host?.querySelector('#search-persistence');if(note)note.textContent=storageFailed?'此浏览器无法保存搜索记录；当前页面仍可使用。':'本机搜索记录可清除。使用站内 AI 时，问题会发送到服务器并记录。';}
+ function persist(){drawHistory();notice();}
+ function notice(){const note=host?.querySelector('#search-persistence');if(note)note.textContent=history.available()?'历史仅保存在此浏览器，按账号区分，最多 30 条。刷新会清空当前搜索；使用站内 AI 时，问题仍按服务规则记录。':'此浏览器无法保存或读取搜索历史；记录暂留本页，刷新后可能丢失或恢复旧记录。搜索仍可使用。';}
+ function drawHistory(){
+  const list=host?.querySelector('#search-history-list');if(!list)return;
+  const focused=list.contains(document.activeElement)?document.activeElement.closest('.search-history-item')?.dataset.historyId:null;
+  const listOwner=owner;
+  const all=history.list(),query=historyFilter.trim().toLowerCase(),shown=all.filter(x=>x.question.toLowerCase().includes(query));
+  host.querySelector('#search-history-count').textContent=query?`${shown.length} / ${all.length} 条`:`${all.length} 条 · 最多 30 条`;
+  list.innerHTML=shown.length?shown.map((item,index)=>`<li><button type="button" class="search-history-item" data-history-index="${index}" data-history-id="${esc(item.id)}"><span class="search-history-question">${esc(item.question)}</span><time datetime="${new Date(item.at).toISOString()}">${esc(new Date(item.at).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}))}</time><span class="search-history-open" aria-hidden="true">查看</span></button></li>`).join(''):`<li class="search-history-empty">${all.length?'没有找到符合关键词的记录。':'还没有搜索记录。提交问题后会自动保存在本机。'}</li>`;
+  list.querySelectorAll('.search-history-item').forEach(button=>button.addEventListener('click',()=>{
+   if(!syncIdentity(listOwner))return;
+   const id=shown[Number(button.dataset.historyIndex)]?.id,item=history.list().find(x=>x.id===id);if(!item){drawHistory();status('记录已更新，请重新选择。');return;}
+   cancel('');state={draft:item.question,question:item.question,model:item.model,entryId:item.id};host.querySelector('#qa-input').value=item.question;draw();setHistoryOpen(false);status('已打开历史回答，未重新请求 AI。');
+   const heading=host.querySelector('#answer-heading');heading?.setAttribute('tabindex','-1');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'start'});
+  }));if(focused){const target=[...list.querySelectorAll('.search-history-item')].find(button=>button.dataset.historyId===focused);(target||host.querySelector('#search-history-filter')).focus({preventScroll:true});}notice();
+ }
+ function setHistoryOpen(open,focus=false){
+  if(!syncIdentity())return;
+  historyOpen=open;const panel=host?.querySelector('#search-history'),toggle=host?.querySelector('#search-history-toggle');if(!panel||!toggle)return;
+  panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
+  if(open){historyFilter='';host.querySelector('#search-history-filter').value='';drawHistory();if(focus){const heading=host.querySelector('#search-history-heading');heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});panel.scrollIntoView({block:'nearest'});}}
+  else if(focus)toggle.focus();
+ }
+ function applyIdentity(user){
+  const next=ownerOf(user);if(next===owner)return;
+  cancel('');owner=next;history=SearchHistory.create({owner});state={draft:'',question:'',model:null};historyOpen=false;historyFilter='';
+  document.querySelectorAll('.search-return').forEach(node=>node.remove());
+  if(host){host.querySelector('#qa-input').value='';draw();host.querySelector('#search-history').hidden=true;host.querySelector('#search-history-toggle').setAttribute('aria-expanded','false');drawHistory();status('账号已切换，当前搜索已清空。');}
+ }
+ function syncIdentity(expected=owner){if(typeof AUTH!=='undefined')applyIdentity(AUTH.user());return owner===expected;}
+ if(typeof AUTH!=='undefined')AUTH.onChange(applyIdentity);
+ window.addEventListener('storage',event=>{
+  if(!syncIdentity())return;
+  if(event.key===history.key||event.key===null){history.invalidate();if(!history.list().length&&state.question){cancel('');state={draft:'',question:'',model:null};document.querySelectorAll('.search-return').forEach(node=>node.remove());if(host){host.querySelector('#qa-input').value='';draw();status('搜索历史已在其他页面清空。');}}drawHistory();}
+ });
  const hasSiteAI=()=>window.PYTHON_SITE_CONFIG?.supabaseAI!==false&&typeof BACKEND!=='undefined'&&BACKEND.ready();
  async function askSiteAI(question,sources,signal){
   const response=await BACKEND.llmAsk(question,sources.map(d=>({id:d.id,title:d.title,kind:d.kind,body:d.excerpt||d.body,code:d.code})),{signal});
@@ -67,9 +102,10 @@ const SearchUI=(()=>{
   const retry=host?.querySelector('#search-retry');if(retry)retry.hidden=true;
  }
  async function submit(question){
+  if(!syncIdentity())return;
   const q=String(question||'').trim();if(!q){cancel('');status('请输入问题、代码或报错原文。');host.querySelector('#qa-input').focus();return;}
   if(q.length>4000){cancel('');status('问题最多 4000 字，请保留关键代码和报错。');return;}
-  cancel('');state={draft:q,question:q,model:null};persist();draw();
+  cancel('');state={draft:q,question:q,model:null,entryId:history.record(q)};persist();draw();
   const input=host.querySelector('#qa-input');input.value=q;
   const result=engine().search(q),settings=QA.llmSettings();
   if(result.intent==='exercises'){status('练习已整理。题目页可按需查看提示与参考答案。');return;}
@@ -80,8 +116,8 @@ const SearchUI=(()=>{
   if(navigator.onLine===false){status('当前离线，已使用站内资料。联网后可重新搜索获取 AI 补充。');return;}
   if(!endpoint&&!personal&&!siteAI){status('站内检索已完成。AI 补充服务等待站长连接。');return;}
   if(siteAI&&q.length>500){status('当前站内 AI 接口最多处理 500 字；问题已保留，可缩短后重试。');return;}
-  const request={controller:new AbortController(),timer:null};active=request;
-  request.timer=setTimeout(()=>{if(active===request){cancel('AI 回答等待超时，站内解释已保留；可点击重试。');host.querySelector('#search-retry').hidden=false;}},60000);
+  const request={controller:new AbortController(),timer:null,owner,entryId:state.entryId};active=request;
+  request.timer=setTimeout(()=>{if(active===request&&syncIdentity(request.owner)){cancel('AI 回答等待超时，站内解释已保留；可点击重试。');host.querySelector('#search-retry').hidden=false;}},60000);
   status(result.sources.length?'已找到站内资料，正在生成 AI 回答…':'站内资料不足，正在请求大模型知识补充…',true);
   try{
    let reply;
@@ -94,32 +130,39 @@ const SearchUI=(()=>{
     if(!response.ok)throw Error(response.status===429?'请求较多，请稍后重试':'智能补充服务暂时不可用');
     const text=await response.json();reply=text;
    }
-   if(active!==request||!host?.isConnected)return;
-   state.model=normalizeReply(reply,result);persist();draw();status('回答已整理，可查看依据或开始练习。');
-  }catch(error){if(active===request){status(error.userMessage||(error.code==='timeout'?'AI 等待超时，站内解释已保留；可点击重试。':error.code==='invalid_response'?'AI 返回格式异常，站内解释已保留；可稍后重试。':error.code==='network'?'AI 连接失败，请检查网络或稍后重试；站内解释已保留。':'AI 补充暂时不可用，已保留站内解释；可点击重试。'));host.querySelector('#search-retry').hidden=false;}}
+   if(active!==request||!host?.isConnected||!syncIdentity(request.owner))return;
+   if(!history.list().length){cancel('搜索历史已在其他页面清空。');state={draft:'',question:'',model:null};host.querySelector('#qa-input').value='';draw();return;}
+   state.model=normalizeReply(reply,result);history.update(request.entryId,state.model);persist();draw();status('回答已整理，可查看依据或开始练习。');
+  }catch(error){if(active===request&&syncIdentity(request.owner)){status(error.userMessage||(error.code==='timeout'?'AI 等待超时，站内解释已保留；可点击重试。':error.code==='invalid_response'?'AI 返回格式异常，站内解释已保留；可稍后重试。':error.code==='network'?'AI 连接失败，请检查网络或稍后重试；站内解释已保留。':'AI 补充暂时不可用，已保留站内解释；可点击重试。'));host.querySelector('#search-retry').hidden=false;}}
   finally{if(active===request){active=null;clearTimeout(request.timer);const message=host?.querySelector('#search-status')?.textContent||'';status(message);}}
  }
  function mount(root,{focusAnswer=false}={}){
   dispose();host=root;const version=++mountVersion;
   host.innerHTML=`<section class="search-hero"><p class="search-eyebrow">PYTHON 新手学堂</p><h1>Python 智能搜索</h1><p class="search-lead">把不懂的，变成下一步。</p><p class="muted">问知识、贴代码、查报错。先理解，再跳到相关课程和练习。</p>
-   <form id="search-form" class="card search-composer"><label for="qa-input">你的 Python 问题</label><textarea id="qa-input" rows="3" maxlength="4000" placeholder="例如：return 和 print 有什么区别？给我一道练习" aria-describedby="search-help" spellcheck="false">${esc(state.draft)}</textarea><div class="search-actions"><span id="search-help" class="muted">Enter 搜索 · Shift + Enter 换行</span><button id="search-cancel" type="button" hidden>停止生成</button><button id="qa-send" class="run-btn" type="submit">开始搜索</button></div>
+   <form id="search-form" class="card search-composer" autocomplete="off"><label for="qa-input">你的 Python 问题</label><textarea id="qa-input" rows="3" maxlength="4000" autocomplete="off" placeholder="例如：return 和 print 有什么区别？给我一道练习" aria-describedby="search-help" spellcheck="false">${esc(state.draft)}</textarea><div class="search-actions"><span id="search-help" class="muted">Enter 搜索 · Shift + Enter 换行</span><button id="search-cancel" type="button" hidden>停止生成</button><button id="qa-send" class="run-btn" type="submit">开始搜索</button></div>
    <div id="search-status" class="search-status" role="status" aria-live="polite"></div><button id="search-retry" type="button" hidden>重试 AI</button></form>
    <div class="search-examples" aria-label="试试这些问题">${['return 和 print 有什么区别？','列表和元组的区别','TypeError: can only concatenate str (not int) to str','找几道装饰器练习'].map(q=>`<button type="button" class="qa-chip">${esc(q)}</button>`).join('')}</div>
    <p class="search-entry-links"><a class="entry-btn entry-primary" href="#/learn">按路线进入学习中心<span class="entry-arrow" aria-hidden="true">→</span></a><a class="entry-btn entry-ghost" href="#/cheatsheet">浏览知识速查<span class="entry-arrow" aria-hidden="true">→</span></a></p></section>
-   <div id="qa-log"></div><div class="search-preferences"><p id="search-persistence" class="muted"></p><button id="search-clear" type="button">清除搜索记录</button><a href="#/ai-settings">个人接口设置（可选）</a></div>`;
+   <div id="qa-log"></div><div class="search-preferences"><p id="search-persistence" class="muted"></p><div class="search-record-actions"><button id="search-history-toggle" type="button" aria-controls="search-history" aria-expanded="false">搜索历史</button><button id="search-clear" type="button">清空搜索记录</button></div><a href="#/ai-settings">个人接口设置（可选）</a></div>
+   <section id="search-history" class="card search-history" aria-labelledby="search-history-heading" hidden><div class="search-history-head"><h2 id="search-history-heading">搜索历史</h2><button id="search-history-close" type="button" aria-label="收起搜索历史">收起</button></div><p id="search-history-count" class="muted" role="status" aria-live="polite"></p><label for="search-history-filter">查找历史问题</label><input id="search-history-filter" type="search" maxlength="120" autocomplete="off" placeholder="输入关键词，例如 vars 或列表"><ol id="search-history-list"></ol></section>`;
   host.querySelector('#search-form').addEventListener('submit',e=>{e.preventDefault();submit(host.querySelector('#qa-input').value);});
   const input=host.querySelector('#qa-input');
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();submit(input.value);}});
-  input.addEventListener('input',()=>{state.draft=input.value;persist();});
+  input.addEventListener('input',()=>{state.draft=input.value;});
   host.querySelectorAll('.qa-chip').forEach(button=>button.addEventListener('click',()=>submit(button.textContent)));
   host.querySelector('#search-cancel').addEventListener('click',()=>cancel());
   host.querySelector('#search-retry').addEventListener('click',()=>submit(input.value));
-  host.querySelector('#search-clear').addEventListener('click',()=>{cancel('');state={draft:'',question:'',model:null};input.value='';persist();draw();status('搜索记录已清除。');input.focus();});
+  host.querySelector('#search-clear').addEventListener('click',()=>{if(!syncIdentity())return;cancel('');state={draft:'',question:'',model:null};input.value='';const cleared=history.clear();try{localStorage.removeItem('pyxst.search.v1');}catch{}historyFilter='';host.querySelector('#search-history-filter').value='';persist();draw();status(cleared?'本机当前账号的搜索记录已清空。':'本页搜索已清空，但无法清除浏览器存储；刷新可能恢复旧记录。');input.focus();});
+  host.querySelector('#search-history-toggle').addEventListener('click',()=>setHistoryOpen(!historyOpen,true));
+  host.querySelector('#search-history-close').addEventListener('click',()=>setHistoryOpen(false,true));
+  host.querySelector('#search-history-filter').addEventListener('input',event=>{if(!syncIdentity())return;historyFilter=event.target.value;drawHistory();});
+  host.querySelector('#search-history').addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();setHistoryOpen(false,true);}});
+  setHistoryOpen(historyOpen);
   draw();persist();
   status(state.question?'已恢复上次搜索，可继续学习或修改问题。':window.PYTHON_SITE_CONFIG?.answerEndpoint||hasSiteAI()?'站内资料优先，AI 服务可用时提供补充。':'站内搜索可直接使用；AI 补充等待站长连接服务。');
   if(focusAnswer&&state.question)queueMicrotask(()=>{if(host!==root||version!==mountVersion)return;const heading=root.querySelector('#answer-heading');heading?.setAttribute('tabindex','-1');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'start'});});
  }
  function dispose(){if(active)cancel();host=null;mountVersion++;}
- function returnLink(){return state.question?`<aside class="search-return"><a href="#/qa">返回搜索结果</a><span>${esc(state.question)}</span></aside>`:'';}
+ function returnLink(){return syncIdentity()&&state.question?`<aside class="search-return"><a href="#/qa">返回搜索结果</a><span>${esc(state.question)}</span></aside>`:'';}
  return {mount,dispose,returnLink};
 })();

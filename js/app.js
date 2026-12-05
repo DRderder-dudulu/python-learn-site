@@ -74,7 +74,7 @@ function renderModeSwitch() {
 
 /* ---------- 站点统一元信息：每页页脚自动展示 ---------- */
 const SITE_META = {
-  release: "v3.3.1",
+  release: "v3.3.2",
   versions: "Python 3.8—3.14",
   checked: "2026-12",
   doc: "https://docs.python.org/zh-cn/3/",

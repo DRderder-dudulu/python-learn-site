@@ -1,4 +1,4 @@
-importScripts('pyengine.js?v=3.3.1');
+importScripts('pyengine.js?v=3.3.2');
 const engine = createPythonEngine(async status => {
   const local = new URL('../libs/pyodide/', self.location.href).href;
   const cdn = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';

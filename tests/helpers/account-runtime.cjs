@@ -4,7 +4,7 @@ const ROOT=path.resolve(__dirname,'../..');
 const session={access_token:'test-access',refresh_token:'test-refresh',user_id:'user-a',email:'learner@example.test',expires_at:4102444800};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
 const flush=async()=>{for(let i=0;i<4;i++)await new Promise(resolve=>setImmediate(resolve));};
-function create(t,{app=false,hash='#/learn',query='',url,savedSession=session,fetchImpl,appSource}={}){
+function create(t,{app=false,hash='#/learn',query='',url,savedSession=session,fetchImpl,appSource,initialStorage={}}={}){
  const html=app?fs.readFileSync(path.join(ROOT,'index.html'),'utf8'):'<div></div>';
  const dom=new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g,''),{url:url||'https://example.test/python-learn-site/'+query+hash,runScripts:'outside-only'}),w=dom.window;
  t.after(()=>dom.window.close());
@@ -14,6 +14,7 @@ function create(t,{app=false,hash='#/learn',query='',url,savedSession=session,fe
  w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};w.requestIdleCallback=()=>{};w.confirm=()=>true;
  w.matchMedia=()=>({matches:true,addEventListener:()=>{},removeEventListener:()=>{}});
  if(savedSession)w.localStorage.setItem('pyx.auth.v1',JSON.stringify(savedSession));
+ for(const [key,value] of Object.entries(initialStorage))w.localStorage.setItem(key,value);
  const calls=[];
  w.fetch=async(url,options={})=>{
   const request={url:String(url),method:options.method||'GET',...options};calls.push(request);
